@@ -1,5 +1,5 @@
 {
-  "name": "spotify-poller",
+  "name": "temoin",
   "version": "2.3.0",
   "private": true,
   "description": "Continuously and unattended, collects the listening history (and likes) of a personal Spotify account into a local SQLite database.",
@@ -19,6 +19,7 @@
     "run:liked": "tsx scripts/run-once.ts liked",
     "run:artists": "tsx scripts/run-once.ts artists",
     "backup": "tsx scripts/backup.ts",
+    "compact:raw": "tsx scripts/compact-raw.ts",
     "export": "tsx scripts/export.ts",
     "import": "tsx scripts/import.ts",
     "seed:demo": "tsx scripts/seed-demo.ts"
