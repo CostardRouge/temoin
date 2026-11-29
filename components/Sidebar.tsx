@@ -91,7 +91,12 @@ export default function Sidebar({
   gapsByAccount: Record<string, number>;
 }) {
   return (
-    <aside className="hidden h-screen w-60 shrink-0 flex-col border-r border-[color:var(--line)] bg-[color:var(--surface)] px-4 py-5 md:flex">
+    // Sticky, not just h-screen: in a row that grows with a long page (the
+    // Overview's week, the Library), a full-height column still scrolls away
+    // with the page, taking the nav, the theme switch and Settings with it.
+    // self-start stops the row stretching it; its own overflow lets a short
+    // window scroll the nav alone.
+    <aside className="sticky top-0 hidden h-screen max-h-dvh w-60 shrink-0 flex-col self-start overflow-y-auto border-r border-[color:var(--line)] bg-[color:var(--surface)] px-4 py-5 md:flex">
       <div className="flex items-center gap-2.5 px-2">
         {/* The app icon itself, so the sidebar and the home screen show one mark. */}
         <Mark />

@@ -56,6 +56,7 @@ major number comes from.
 
 ### Fixed
 
+- On a computer, the menu on the left now stays in place when you scroll a long page, instead of scrolling away.
 - A health check that probes `/health` now gets an answer. With Sésame sign-in, such a probe was sent on to Sésame,
   failed, and the reverse proxy took the whole site offline (a 404) although collection kept running.
 - On a phone, the Overview no longer runs off the right edge of the screen: the Run now and Review buttons and the

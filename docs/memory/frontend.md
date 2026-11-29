@@ -32,6 +32,10 @@ Every status dot is paired with a word (`PRODUCT.md`, `components/StatusPill.tsx
 
 `next.config.mjs` lists `localhost` and `127.0.0.1` (`5c46819`). Next 16 blocks cross-origin dev requests otherwise, which breaks the dev container reached from the host.
 
+## The desktop sidebar is sticky (2026-11-29)
+
+**Trap**: `h-screen` alone does not pin a column. The sidebar is a flex child of a `min-h-screen` row, and once a page outgrows the window (the Overview's week, the Library) the row grows and the sidebar scrolls away with it, taking the nav, the theme switch and Settings along — the owner saw it on the live site. **Remedy**: `sticky top-0 self-start h-screen max-h-dvh overflow-y-auto` on the `<aside>` (`components/Sidebar.tsx`). **How to apply**: any new column meant to stay in view needs `sticky` and `self-start`, not just a viewport height; checked by scrolling with Playwright and reading the `<aside>`'s `top` (0).
+
 ## Mobile is a different layout, not a narrower one (2026-08-20)
 
 On phones the sidebar folds into a bottom tab bar with a "More" sheet carrying the remaining sections, the run actions, settings and the account selector — so no operator action is desktop-only. `components/BottomNav.tsx`. This implements the *phone-complete* principle and is the thing to check when adding any action to the sidebar.
