@@ -16,6 +16,12 @@ major number comes from.
   Sésame », the same button every app of the house shows (Sésame's ink plate with its arch; paper in the dark theme),
   and says what went wrong in the same words as every other app.
 
+### Security
+
+- Next.js is updated to 16.4.6, which closes seven moderate security advisories in 16.4.3 (cache entries
+  leaking or poisoned across visitors, HttpOnly cookies exposed on Edge routes, an SVG check bypassed in image
+  optimisation, responses mixed between clients when forwarded).
+
 ## [3.0.0] - 2026-11-29 — Grave
 
 ### Changed
