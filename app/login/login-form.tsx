@@ -4,6 +4,7 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { SESAME_ERRORS, type SesameError } from "@/lib/auth/sesame-errors";
 import Mark from "@/components/Mark";
+import { SesameButton } from "@/components/SesameButton";
 
 // Same rule as lib/auth/sesame-flow.ts's safeNext, kept here: this file is a
 // client component and that one imports jose.
@@ -59,12 +60,16 @@ function LoginForm({ mode }: { mode: "token" | "sesame" }) {
 
         {mode === "sesame" ? (
           <>
-            <a
-              href={`/api/auth/sesame/login?next=${encodeURIComponent(safeNext(params.get("next")))}`}
-              className="btn primary lg mt-6 w-full justify-center"
-            >
-              Sign in with Sésame
-            </a>
+            {/* The house's button, copied from Sésame's reference (pattern A:
+                Sésame alone, so this page is only reached after a sign-out or
+                a failed round trip — lib/auth/login-target.ts). */}
+            <div className="mt-6">
+              <SesameButton
+                href={`/api/auth/sesame/login?next=${encodeURIComponent(safeNext(params.get("next")))}`}
+                size="lg"
+                wide
+              />
+            </div>
             {sesameError && sesameError in SESAME_ERRORS && (
               <p role="alert" className="mt-3 text-sm text-[color:var(--danger-text)]">
                 {SESAME_ERRORS[sesameError as SesameError]}
