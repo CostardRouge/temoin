@@ -10,6 +10,8 @@ major number comes from.
 
 ## [Unreleased]
 
+## [3.0.0] - 2026-11-29 — Grave
+
 ### Changed
 
 - The raw archive of Spotify's answers now keeps each distinct answer once, compressed, instead of a full copy at every
