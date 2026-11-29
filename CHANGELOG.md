@@ -10,6 +10,12 @@ major number comes from.
 
 ## [Unreleased]
 
+### Changed
+
+- The page shown after signing out, or when a sign-in through Sésame comes back badly, now carries « Sign in with
+  Sésame », the same button every app of the house shows (Sésame's ink plate with its arch; paper in the dark theme),
+  and says what went wrong in the same words as every other app.
+
 ## [3.0.0] - 2026-11-29 — Grave
 
 ### Changed
