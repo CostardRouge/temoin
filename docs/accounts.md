@@ -138,8 +138,13 @@ data and enriches everyone for the same price.
    by code, 429 cooldowns, last activity — from what the database already
    holds. Not what Spotify's dashboard already shows (users, request volume).
 
-**Open product question**: whether the admin's interface shows friends'
-listening history or only their collection health. Proposal: health only.
+**The admin sees collection health, never friends' listening** (the owner,
+2026-11-30: « ça serait trop confidentiel »). The `admin` role opens the
+administration pages — runs, gaps, calls, cooldowns, last activity, per
+account — but it does **not** widen `scopeParam`: the history pages (Trace,
+Library, export) answer only for the accounts tied to the signed-in `sub`,
+admin included. The database holds everything, the interface does not show
+it: the "Your data" page says both.
 
 **Sizing**: 52 MB per person after the production compaction, so five people
 fit comfortably. Without playback, five accounts make a few hundred Spotify
