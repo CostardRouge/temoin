@@ -122,9 +122,9 @@ data and enriches everyone for the same price.
    sequentially and spaced, one error per account rather than per tick, the
    `liked`/`artists` cadences evaluated per account. ntfy's throttle keys
    (`notify.last.<kind>`) become per account, or one friend's revoked token
-   silences the owner's alert for six hours. Open decision: what the watchdog
-   proves (proposal: "the process collects", pinged when the `played` round
-   completes; one account's trouble shows in the app). The "active account"
+   silences the owner's alert for six hours — unless alerting has moved to the
+   homelab's Grafana by then (`docs/memory/observability.md`), where the
+   metrics carry the account as a label. The "active account"
    notion (about 25 call sites) gives way to a per-account status. The adaptive
    playback cadence (`docs/memory/collectors.md`) comes with this step.
 4. **Leaving.** CLAUDE.md forbids deleting from `events`; that rule protects
