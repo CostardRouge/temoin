@@ -89,3 +89,59 @@ profile lookup failure can never leave a token stored under an unknown identity
 — then upserts the account and makes it active.
 
 The previous account is untouched: same token, same cursors, same events.
+
+## Toward several people (decided 2026-11-30, not built)
+
+The owner wants Témoin to serve several people, as Sillon already does: the
+owner and up to four friends, each invited through Sésame and allow-listed in
+the Spotify dashboard (Development Mode caps an app at **five users, owner
+included**; Témoin's Spotify app is not Sillon's, so the cap and the quota are
+Témoin's own). "Still mono-user" above describes the code until this ships.
+
+**What already holds.** The partitioning is the hard part and it is done:
+every collected table, every cursor and every refresh token is per account,
+connecting one account never touches another, and the rate-limit cooldown is
+already global — right, since Spotify's quota is per app. One person's 429
+pauses everyone; that is accepted, as in Sillon. `artists` is shared reference
+data and enriches everyone for the same price.
+
+**What has to change**, as five pull requests in this order:
+
+1. **Identity.** The session says only `sub: "admin"` (`lib/auth/jwt.ts`). It
+   must carry the Sésame `sub` and its `role` claim (scope `openid profile
+   role`, as Tamalou's admin page reads it: a Sésame app declares the roles, a
+   member holds one). A new migration ties each Spotify account to the Sésame
+   `sub` that connected it; existing accounts go to the owner. Only
+   `AUTH_MODE=sesame` has identities: `token` and `proxy` stay single-user.
+2. **Authorization.** `scopeParam` (`lib/server/query.ts`) takes any
+   `?account=` at its word today — fine with one person, the whole isolation
+   with two. It becomes the check: a `user` reads only the accounts tied to his
+   `sub`; `admin` alone reaches System, backups, the run buttons of other
+   accounts and the administration/statistics page. Tests on the gate both ways.
+3. **The scheduler collects every enrolled account** (status `ok`),
+   sequentially and spaced, one error per account rather than per tick, the
+   `liked`/`artists` cadences evaluated per account. ntfy's throttle keys
+   (`notify.last.<kind>`) become per account, or one friend's revoked token
+   silences the owner's alert for six hours. Open decision: what the watchdog
+   proves (proposal: "the process collects", pinged when the `played` round
+   completes; one account's trouble shows in the app). The "active account"
+   notion (about 25 call sites) gives way to a per-account status. The adaptive
+   playback cadence (`docs/memory/collectors.md`) comes with this step.
+4. **Leaving.** CLAUDE.md forbids deleting from `events`; that rule protects
+   the owner's irreplaceable history. A friend who leaves must be able to have
+   his deleted (Sillon's "Forget my data"): an explicit, loud path scoped to one
+   `account_id`, plus his own NDJSON export beforehand. Backups keep the data
+   until they rotate, and the notice says so. CLAUDE.md is amended in the same
+   pull request. A short "Your data" page (what is kept, who sees what, export,
+   deletion) and the showcase's description follow.
+5. **The administration page**: per account, collection health, Spotify calls
+   by code, 429 cooldowns, last activity — from what the database already
+   holds. Not what Spotify's dashboard already shows (users, request volume).
+
+**Open product question**: whether the admin's interface shows friends'
+listening history or only their collection health. Proposal: health only.
+
+**Sizing**: 52 MB per person after the production compaction, so five people
+fit comfortably. Without playback, five accounts make a few hundred Spotify
+calls a day (`played` alone is 48 per account); playback dominates, which is
+why its cadence becomes adaptive first.
