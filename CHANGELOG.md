@@ -10,6 +10,13 @@ major number comes from.
 
 ## [Unreleased]
 
+### Added
+
+- `GET /api/metrics` serves the health of collection to Prometheus, so a Grafana can warn you when collection
+  has stopped, an account needs reconnecting, Spotify is rate-limiting or a gap has been declared. It is off until
+  `METRICS_TOKEN` is set, answers only to that token, and never carries what you listened to: accounts appear
+  under an opaque label.
+
 ### Changed
 
 - The page shown after signing out, or when a sign-in through Sésame comes back badly, now carries « Sign in with

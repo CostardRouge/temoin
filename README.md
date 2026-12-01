@@ -375,6 +375,34 @@ exit** — no signal seen, no crash recorded — which means OOM-kill, SIGKILL o
 power loss, reported with the last known timestamp and memory footprint. A
 restart you didn't order stops being a mystery.
 
+## Prometheus metrics
+
+`GET /api/metrics` serves collection health in Prometheus' text format, for a
+Prometheus + Grafana that alerts on it (the owner's homelab does). Set
+**`METRICS_TOKEN`** to a long random string and give Prometheus the same value
+as a bearer token; while it is unset the endpoint answers 404.
+
+```yaml
+scrape_configs:
+  - job_name: temoin
+    authorization:
+      credentials_file: /etc/prometheus/temoin-metrics-token
+    static_configs:
+      - targets: [temoin:3000]
+```
+
+What it says: the accounts and whether their token still works, each
+collector's last success and last run status, runs and Spotify requests by
+HTTP status over the last 24 hours, the 429 cooldown, declared gaps, the last
+backup and the database's size (`lib/server/metrics.ts` has the list). What it
+never says: a track, a play count, an hour of listening. Accounts carry an
+opaque label, the first 8 hex characters of the SHA-256 of their Spotify id.
+
+Alerts worth writing on it: `time() - temoin_collector_last_success_timestamp_seconds{collector="played"} > 3600`
+(collection has stopped), `temoin_account_connected == 0` (reconnect the
+account), `temoin_rate_limited == 1` for more than two hours, and
+`delta(temoin_gaps[1h]) > 0` (history lost for good; a gauge, hence `delta`).
+
 ## Backup and export
 
 `make backups-dir` once, then `BACKUP_ENABLED=1` for a daily snapshot.
