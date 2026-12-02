@@ -346,6 +346,13 @@ Connect provider (`costardrouge/sesame`), which opens the same JWT session; no
 Sésame refused or failed, with « Sign in with Sésame » to try again. Set `SESAME_ISSUER`, `SESAME_CLIENT_ID` and
 `SESAME_CLIENT_SECRET` from the app `temoin` in Sésame, whose redirect
 is `<this origin>/api/auth/sesame/callback`; who may sign in is decided there.
+The session names the person (their Sésame subject) and their **role**, read
+from the ID token's `role` claim: declare `admin` and `user` on the app
+`temoin` in Sésame and give yourself `admin` (`member add temoin <email>
+--role admin`); anyone else, or anyone without a role, is `user`. A role
+change takes effect at the person's next sign-in. Each connected Spotify
+account records who connected it; your accounts from before are yours at your
+first sign-in as `admin`.
 
 `AUTH_MODE=proxy` — your reverse proxy authenticates (Cloudflare Access,
 Traefik basic auth…) and the sign-in screen is skipped entirely. Set

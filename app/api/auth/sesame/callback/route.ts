@@ -1,8 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as oidc from "openid-client";
-import { SESSION_COOKIE, SESSION_MAX_AGE_S, signSessionToken } from "@/lib/auth/jwt";
+import { SESSION_COOKIE, SESSION_MAX_AGE_S, type Session, signSessionToken } from "@/lib/auth/jwt";
+import { roleFromClaim } from "@/lib/auth/session";
 import { sesameClient, sesameSettings } from "@/lib/auth/sesame";
 import { SESAME_FLOW_COOKIE, SESAME_FLOW_PATH, type SesameError, originFrom, readFlow } from "@/lib/auth/sesame-flow";
+import { claimUnownedAccounts } from "@/lib/server/db";
+import { getEnv } from "@/lib/server/runtime";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +13,13 @@ export const dynamic = "force-dynamic";
  * GET /api/auth/sesame/callback — Sésame's answer. Public (proxy.ts). The code
  * is exchanged with the verifier this browser's flow cookie kept; openid-client
  * checks the state and the ID token; then the SAME `sp_session` the token
- * used to open. Who may reach this point with a code is Sésame's decision.
+ * used to open, now naming the person (their Sésame `sub`) and their role
+ * here (the ID token's `role` claim, lib/auth/session.ts). Who may reach this
+ * point with a code is Sésame's decision; what they may do here is the role's.
+ *
+ * An admin signing in also claims the accounts that have no owner yet — the
+ * ones connected before owners existed (migration 0010) — so the instance
+ * owner's accounts become his at his first sign-in after the upgrade.
  */
 export async function GET(req: NextRequest) {
   const here = originFrom(req.headers, req.nextUrl.origin);
@@ -28,6 +37,7 @@ export async function GET(req: NextRequest) {
   if (!flow) return failed("expired");
   // An `error` instead of a `code`: Sésame refused this person.
   if (req.nextUrl.searchParams.has("error")) return failed("refused");
+  let session: Session;
   try {
     // The URL as the browser called it: the redirect_uri must match exactly.
     const current = new URL(`${here}${req.nextUrl.pathname}${req.nextUrl.search}`);
@@ -35,12 +45,24 @@ export async function GET(req: NextRequest) {
       pkceCodeVerifier: flow.verifier,
       expectedState: flow.state,
     });
-    if (!tokens.claims()?.sub) return failed("failed");
+    const claims = tokens.claims();
+    if (!claims?.sub) return failed("failed");
+    session = { sub: claims.sub, role: roleFromClaim(claims.role) };
   } catch {
     return failed("failed");
   }
+  if (session.role === "admin") {
+    try {
+      const claimed = claimUnownedAccounts(getEnv(), session.sub);
+      if (claimed > 0) console.log(`[auth] ${claimed} account(s) with no owner claimed by the admin signing in`);
+    } catch (e) {
+      // The sign-in stands: an unclaimed account stays the operator's (NULL)
+      // and the next admin sign-in tries again.
+      console.error("[auth] could not claim the accounts with no owner:", e);
+    }
+  }
   const res = done(flow.next);
-  res.cookies.set(SESSION_COOKIE, await signSessionToken(), {
+  res.cookies.set(SESSION_COOKIE, await signSessionToken(session), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",

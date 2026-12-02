@@ -95,10 +95,16 @@ export interface Account {
   connected_at: string;
   last_seen_at: string | null;
   status: "ok" | "revoked";
+  /**
+   * Sésame subject of the person who connected it (migration 0010). NULL: the
+   * instance operator's — every account connected before owners existed, and
+   * every account of a token or proxy instance.
+   */
+  owner_sub: string | null;
 }
 
-/** Account view safe to serve over HTTP — no refresh token. */
-export type PublicAccount = Omit<Account, "refresh_token">;
+/** Account view safe to serve over HTTP — no refresh token, no Sésame subject. */
+export type PublicAccount = Omit<Account, "refresh_token" | "owner_sub">;
 
 export type RunStatus = "ok" | "partial" | "error";
 

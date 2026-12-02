@@ -26,7 +26,9 @@ export async function GET(req: NextRequest) {
     const state = oidc.randomState();
     const target = oidc.buildAuthorizationUrl(client, {
       redirect_uri: `${here}${SESAME_CALLBACK_PATH}`,
-      scope: "openid profile email",
+      // `role`: the Sésame app `temoin` declares `admin` and `user`, and the
+      // ID token then says which this member holds (lib/auth/session.ts).
+      scope: "openid profile email role",
       code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
       code_challenge_method: "S256",
       state,

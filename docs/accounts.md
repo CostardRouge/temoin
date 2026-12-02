@@ -107,12 +107,25 @@ data and enriches everyone for the same price.
 
 **What has to change**, as five pull requests in this order:
 
-1. **Identity.** The session says only `sub: "admin"` (`lib/auth/jwt.ts`). It
-   must carry the Sésame `sub` and its `role` claim (scope `openid profile
-   role`, as Tamalou's admin page reads it: a Sésame app declares the roles, a
-   member holds one). A new migration ties each Spotify account to the Sésame
-   `sub` that connected it; existing accounts go to the owner. Only
-   `AUTH_MODE=sesame` has identities: `token` and `proxy` stay single-user.
+1. **Identity — done 2026-12-02.** The session (`lib/auth/jwt.ts`) carries
+   `{sub, role, v: 2}`: the Sésame subject and the ID token's `role` claim
+   (scope `openid profile email role`), `admin` only for exactly `admin`,
+   `user` otherwise (`lib/auth/session.ts`). Token and proxy instances sign
+   their one operator as `sub: "local"`, `admin`. A cookie from before
+   (`sub: "admin"`, no `v`) still opens a token instance but names nobody
+   under Sésame, so it is refused there and the next visit signs in again.
+   Migration `0010` adds `accounts.owner_sub` (NULL = the instance
+   operator's); the first `admin` to sign in through Sésame claims every
+   NULL account (`claimUnownedAccounts`). Connecting goes through
+   `connectDecision` (`lib/server/ownership.ts`) **before** anything is
+   written: a new account becomes the connector's, an account is reconnected
+   only by its owner, the operator's NULL accounts only by an admin, nobody
+   else's ever, admin included. Only an admin's connection makes an account
+   the active one. **Not yet**: a role change takes effect at the person's
+   next sign-in, up to 30 days later (the session's lifetime) — step 2 must
+   decide whether that delay is acceptable once roles gate pages. **Do not
+   invite friends before steps 2 and 3**: until then everyone signed in sees
+   every account.
 2. **Authorization.** `scopeParam` (`lib/server/query.ts`) takes any
    `?account=` at its word today — fine with one person, the whole isolation
    with two. It becomes the check: a `user` reads only the accounts tied to his

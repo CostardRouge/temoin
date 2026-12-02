@@ -43,3 +43,7 @@ The `.db` snapshot contains the Spotify **refresh token in clear** and is theref
 ## Timestamps are UTC in the database, always (2026-08-20)
 
 `ts_utc` is the stored and queried value. `TIMEZONE` (IANA name, default `UTC`) is **display-only** and changes nothing in the database (`3d02cb0`). Do not convert on write.
+
+## `accounts.owner_sub`: whose account it is (2026-12-02)
+
+Migration `0010` adds the Sésame subject of whoever connected each account; NULL means the instance operator's (every account from before, and every account of a token or proxy instance). It belongs to `accounts` only — collected tables stay partitioned by `account_id` alone, and ownership is resolved through the account. **How to apply**: never serve it (`PublicAccount` omits it with the refresh token); write it only through `upsertAccount` after `connectDecision`, and `claimUnownedAccounts` — `docs/accounts.md`, step 1.

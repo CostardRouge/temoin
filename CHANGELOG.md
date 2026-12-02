@@ -12,6 +12,11 @@ major number comes from.
 
 ### Added
 
+- With Sésame, Témoin now knows who is signed in and their role there (`admin` or `user`), and each connected
+  Spotify account records who connected it: the groundwork for several people sharing one instance. Declare the
+  two roles on the app `temoin` in Sésame and give yourself `admin`; your existing accounts become yours at your
+  first sign-in as admin. Nobody can reconnect someone else's Spotify account and replace their token, and a
+  person who is not admin connecting an account no longer switches collection away from yours.
 - `GET /api/metrics` serves the health of collection to Prometheus, so a Grafana can warn you when collection
   has stopped, an account needs reconnecting, Spotify is rate-limiting or a gap has been declared. It is off until
   `METRICS_TOKEN` is set, answers only to that token, and never carries what you listened to: accounts appear
@@ -19,6 +24,8 @@ major number comes from.
 
 ### Changed
 
+- After this update, signing in through Sésame happens once more on your next visit (usually without a click),
+  since the old session did not say who you are.
 - The page shown after signing out, or when a sign-in through Sésame comes back badly, now carries « Sign in with
   Sésame », the same button every app of the house shows (Sésame's ink plate with its arch; paper in the dark theme),
   and says what went wrong in the same words as every other app.
