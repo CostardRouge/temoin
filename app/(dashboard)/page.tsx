@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { pageScope } from "@/lib/auth/viewer";
-import { isAdmin } from "@/lib/server/access";
+import { NO_ACCOUNT, canRead } from "@/lib/server/access";
 import { getEnv } from "@/lib/server/runtime";
 import { healthSnapshot, statsSnapshot } from "@/lib/server/db";
 import { schedulerEnabled, schedulerOptionsFromProcess } from "@/lib/server/scheduler";
@@ -80,9 +80,9 @@ export default async function OverviewPage({
   const env = getEnv();
   const now = renderTime();
   const { access, scope } = await pageScope(env, account);
-  // /api/run collects the ACTIVE account, so it acts for everyone: admin only
-  // until each account is collected on its own (docs/accounts.md, step 3).
-  const canRun = isAdmin(access);
+  // /api/run runs the account being viewed (docs/accounts.md, step 3), so the
+  // buttons show whenever there is one of this person's accounts to run.
+  const canRun = scope !== NO_ACCOUNT && (access.all || canRead(access, scope));
   const health = healthSnapshot(env, scope);
   const stats = statsSnapshot(env, scope);
   const sched = schedulerEnabled() ? schedulerOptionsFromProcess() : null;

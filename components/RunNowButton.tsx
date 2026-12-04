@@ -1,10 +1,12 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
 
 /**
- * Runs one collector on demand. The small "Run now" of the collector rows by
+ * Runs one collector on demand, for the account being viewed: the page's
+ * `?account=`, which /api/run reads like every other route (absent, the
+ * person's default account). The small "Run now" of the collector rows by
  * default; the Overview's verdict card uses it as its main action too, with its
  * own label and weight (`variant`).
  */
@@ -20,12 +22,15 @@ export default function RunNowButton({
   variant?: keyof typeof VARIANT;
 }) {
   const router = useRouter();
+  const account = useSearchParams().get("account");
   const [busy, setBusy] = useState(false);
 
   async function run() {
     setBusy(true);
     try {
-      await fetch(`/api/run?collector=${collector}`, { method: "POST" });
+      const params = new URLSearchParams({ collector });
+      if (account) params.set("account", account);
+      await fetch(`/api/run?${params}`, { method: "POST" });
       router.refresh();
     } finally {
       setBusy(false);

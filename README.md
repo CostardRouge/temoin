@@ -247,22 +247,22 @@ dashboard *displays* them; it changes nothing in the database.
 | `GET /api/spotify/login` | session | starts the Spotify OAuth connection flow |
 | `GET /api/spotify/callback` | state cookie | Spotify return, stores the refresh token |
 | `GET /auth/login`, `GET /auth/callback` | same | pre-Next.js aliases of the two above — an already-registered Redirect URI keeps working |
-| `POST /api/run?collector=played\|liked\|playback\|artists` | session | manual trigger (idempotent) |
+| `POST /api/run?collector=played\|liked\|playback\|artists[&account=]` | session | manual trigger for one of your accounts (the one viewed by default; idempotent) |
 | `GET /api/stats` | session | volumes, gaps, last 20 runs |
 | `GET /api/listening` | session | listening statistics — same filter vocabulary as the page: `type`, `from`, `to`, `q`, `artist`, `album`, `track`, `genre`, `context`, `hour`, `weekday`, `mday`, `month`, `year` |
 | `GET /api/events` | session | pagination + `type`, `q`, `from`, `to`, `order` filters |
 | `GET /api/playback` | session | playback sessions, pagination + `from`, `to` |
 | `GET /api/runs`, `GET /api/gaps` | session | paginated logs |
 | `GET /api/accounts` | session | connected accounts (never their tokens) |
-| `POST /api/accounts/activate?id=` | session | choose which account is collected |
 | `POST /api/accounts/disconnect?id=` | session | forget an account's token — its data is kept |
 | `GET /api/export` | session | NDJSON export of the events — no secret inside |
 | `POST /api/backup` | session | writes a `.db` snapshot to `BACKUP_DIR` (not downloadable) |
 | `POST /api/auth/login` | — | checks `ADMIN_TOKEN`, mints the JWT session cookie |
 | `POST /api/auth/logout` | — | clears the session cookie |
 
-Every read endpoint accepts `?account=<spotify-user-id>` and defaults to the
-active account.
+Every read endpoint accepts `?account=<spotify-user-id>` — one of your own
+accounts under Sésame — and defaults to your first account. Every connected
+account is collected, each on its own schedule.
 
 ### Reconnecting and disconnecting
 

@@ -187,7 +187,27 @@ export async function getAccessToken(env: Env, account: Account): Promise<string
     updateAccountToken(env, account.id, json.refresh_token, json.scope ?? null);
     account.refresh_token = json.refresh_token;
   }
+  // A token that works again is no longer revoked: a refusal Spotify takes
+  // back (an outage answering 400) must not leave the account flagged.
+  if (account.status === "revoked") {
+    setAccountStatus(env, account.id, "ok");
+    account.status = "ok";
+  }
   return json.access_token as string;
+}
+
+/**
+ * Every account the scheduler collects (docs/accounts.md, step 3): all the
+ * connected ones, revoked included — each run retries its token once, which
+ * is how an account recovers on its own when Spotify's refusal was not final,
+ * and costs one token request per run otherwise. With no account at all, the
+ * legacy bootstrap (resolveActiveAccount) adopts SPOTIFY_REFRESH_TOKEN or a
+ * pre-accounts token, or throws the loud AuthError that says nothing is
+ * connected.
+ */
+export async function collectionAccounts(env: Env): Promise<Account[]> {
+  if (countAccounts(env) === 0) return [await resolveActiveAccount(env)];
+  return env.DB.prepare(`SELECT * FROM accounts ORDER BY connected_at ASC, id ASC`).all() as Account[];
 }
 
 // ---------- connection flow ----------
@@ -202,9 +222,10 @@ export async function getAccessToken(env: Env, account: Account): Promise<string
  * the ownership check (lib/server/ownership.ts) runs on that identity, also
  * before anything is written, so someone else's account keeps its token.
  *
- * Only an admin's connection makes the account the active one: while Témoin
- * collects one account at a time (until docs/accounts.md step 3), a friend
- * connecting would otherwise stop the owner's collection.
+ * Only an admin's connection moves the `accounts.active_id` pointer. Since
+ * every account is collected (docs/accounts.md, step 3) it only says which
+ * account a page shows by default — and for whom: lib/server/access.ts uses
+ * it only when the person may read it.
  */
 export async function exchangeCode(env: Env, code: string, connector: Connector): Promise<string> {
   const res = await fetch(TOKEN_URL, {
@@ -260,9 +281,10 @@ async function bootstrapLegacyAccount(env: Env, refreshToken: string, origin: st
 }
 
 /**
- * The account the poller currently collects for. Mono-user by design: exactly
- * one account is active at a time, the others keep their data and their token
- * and can be reactivated without redoing the OAuth flow.
+ * The pointer account (`accounts.active_id`), resolved. Since every account
+ * is collected (docs/accounts.md, step 3), collection no longer follows it:
+ * it is the default view, and — through collectionAccounts — the legacy
+ * bootstrap when no account exists at all.
  *
  * Resolution order:
  *  1. the explicitly active account;

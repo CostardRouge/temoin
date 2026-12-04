@@ -20,9 +20,9 @@ Spotify's API only ever returns the **last 50 plays**. Anything not collected in
 
 Account id `''` (`GLOBAL_SCOPE` in `lib/server/types.ts`) is reserved for app-wide state. The load-bearing one is `ratelimit.limited_until`: Spotify rate-limits per **app** (`client_id`), not per user, so scoping the cooldown per account would let an account switch keep querying during a ban — which only extends it (`lib/server/spotify/api.ts`). Also global: `accounts.active_id`, `notify.*` throttles, `backup.*`, `process.*` lifecycle markers.
 
-## Active account vs viewed account (2026-08-20)
+## Every account collected; the viewed account is a choice of view (2026-08-20, rev. 2026-12-04)
 
-Two different things, kept separate everywhere: the **active** account is the one being collected (`accounts.active_id`, `POST /api/accounts/activate`); the **viewed** account is the one you are looking at (`?account=` on every read endpoint, defaulting to the active one). Looking is not collecting — browsing a dormant account changes nothing. This is a `PRODUCT.md` design principle, not just an implementation detail, and the UI is required to state which is which wherever they could be confused.
+Since 2026-12-04 every connected account is collected (`docs/accounts.md`, "Every account collected"); `accounts.active_id` is only the default view, used for someone who may read it. The **viewed** account is the one you are looking at (`?account=` on every read endpoint, resolved by `lib/server/access.ts`); looking still changes nothing. **How to apply**: never make collection depend on the pointer again — a round is over `collectionAccounts`; a UI label says "collected" or "reconnect" from the account's own status, never from the pointer.
 
 ## `raw_spotify` bodies are content-addressed snapshots since 0009 (2026-11-27)
 

@@ -23,7 +23,13 @@ export default function Alerts({
   rateLimit: { limited: boolean; until: string | null };
   playbackEnabled: boolean;
 }) {
-  const active = auth.accounts.find((a) => a.id === auth.active_account_id);
+  // Every account the person may read is collected (docs/accounts.md, step 3),
+  // so each one's trouble is theirs to see — not only the one an "active"
+  // pointer used to name. `auth` is already filtered to their accounts.
+  const revoked = auth.accounts.filter((a) => a.status === "revoked");
+  const missing = auth.accounts.filter((a) => a.scope_state === "missing");
+  const unknown = auth.accounts.filter((a) => a.scope_state === "unknown");
+  const names = (list: { display_name: string | null; id: string }[]) => list.map((a) => a.display_name || a.id).join(", ");
   const items: AlertItem[] = [];
   const connectBtn = (label: string) => (
     <a href="/api/spotify/login" className="btn primary sm">
@@ -43,14 +49,14 @@ export default function Alerts({
       ),
       action: connectBtn("Connect Spotify"),
     });
-  } else if (active && active.status === "revoked") {
+  } else if (revoked.length > 0) {
     items.push({
       tone: "bad",
       icon: "power",
       body: (
         <>
-          Spotify revoked the token for <strong>{active.display_name || active.id}</strong>. Collection is stopped
-          until you reconnect.
+          Spotify revoked the token for <strong>{names(revoked)}</strong>. Collection is stopped for{" "}
+          {revoked.length === 1 ? "it" : "them"} until you reconnect.
         </>
       ),
       action: connectBtn("Reconnect"),
@@ -59,26 +65,27 @@ export default function Alerts({
 
   // Scope drift: Spotify keeps honouring the OLD grant, so a newly required
   // scope only surfaces as a 403 deep inside a collector. Say it up front.
-  if (auth.connected && auth.scope_state === "missing") {
+  if (auth.connected && missing.length > 0) {
+    const scopes = [...new Set(missing.flatMap((a) => a.scopes_missing))];
     items.push({
       tone: "warn",
       icon: "gaps",
       body: (
         <>
-          The collecting account is missing a Spotify permission:{" "}
-          <code className="font-[family-name:var(--mono)]">{auth.scopes_missing.join(", ")}</code>. Collection
-          continues without that feature until you reconnect.
+          <strong>{names(missing)}</strong> {missing.length === 1 ? "is" : "are"} missing a Spotify permission:{" "}
+          <code className="font-[family-name:var(--mono)]">{scopes.join(", ")}</code>. Collection continues without
+          that feature until you reconnect.
         </>
       ),
       action: connectBtn("Reconnect"),
     });
-  } else if (auth.connected && auth.scope_state === "unknown" && playbackEnabled) {
+  } else if (auth.connected && unknown.length > 0 && playbackEnabled) {
     items.push({
       tone: "warn",
       icon: "gaps",
       body: (
         <>
-          The grant for the collecting account was never recorded, so we cannot tell whether{" "}
+          The grant for <strong>{names(unknown)}</strong> was never recorded, so we cannot tell whether{" "}
           <code className="font-[family-name:var(--mono)]">user-read-playback-state</code> was given. Reconnect to
           be sure.
         </>
