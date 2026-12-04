@@ -1,4 +1,5 @@
 import {
+  accountOwner,
   adoptLegacyRows,
   countAccounts,
   getAccount,
@@ -10,7 +11,19 @@ import {
   updateAccountToken,
   upsertAccount,
 } from "../db";
+import { type Connector, connectDecision } from "../ownership";
 import { Account, AuthError, Env, PublicAccount, TransientError } from "../types";
+
+/**
+ * The account exists and belongs to someone else (lib/server/ownership.ts):
+ * nothing was written. Distinct from AuthError, which means Spotify refused.
+ */
+export class OwnershipError extends Error {
+  constructor(msg: string) {
+    super(msg);
+    this.name = "OwnershipError";
+  }
+}
 
 /**
  * Authorization Code Flow with client_secret (spec §7):
@@ -184,9 +197,15 @@ export async function getAccessToken(env: Env, account: Account): Promise<string
  * connected.
  *
  * Note the ordering: we resolve /v1/me BEFORE writing anything, so a profile
- * lookup failure cannot leave a token stored under an unknown identity.
+ * lookup failure cannot leave a token stored under an unknown identity — and
+ * the ownership check (lib/server/ownership.ts) runs on that identity, also
+ * before anything is written, so someone else's account keeps its token.
+ *
+ * Only an admin's connection makes the account the active one: while Témoin
+ * collects one account at a time (until docs/accounts.md step 3), a friend
+ * connecting would otherwise stop the owner's collection.
  */
-export async function exchangeCode(env: Env, code: string): Promise<string> {
+export async function exchangeCode(env: Env, code: string, connector: Connector): Promise<string> {
   const res = await fetch(TOKEN_URL, {
     method: "POST",
     headers: {
@@ -208,8 +227,11 @@ export async function exchangeCode(env: Env, code: string): Promise<string> {
   }
 
   const profile = await fetchProfile(json.access_token);
-  upsertAccount(env, profile.id, profile.display_name, json.refresh_token, json.scope ?? null);
-  setActiveAccountId(env, profile.id);
+  if (connectDecision(accountOwner(env, profile.id), connector) !== "ok") {
+    throw new OwnershipError(`Spotify account ${profile.id} belongs to another person of this instance`);
+  }
+  upsertAccount(env, profile.id, profile.display_name, json.refresh_token, json.scope ?? null, connector.ownerSub);
+  if (connector.isAdmin) setActiveAccountId(env, profile.id);
   return profile.id;
 }
 

@@ -143,7 +143,14 @@ export default async function OverviewPage({
           </p>
         </div>
       )}
-      {auth_error && (
+      {auth_error === "owned_by_another" ? (
+        <div role="alert" className="alert bad">
+          <p>
+            That Spotify account belongs to another person of this instance. Nothing was changed: only they can
+            reconnect it.
+          </p>
+        </div>
+      ) : auth_error && (
         <div role="alert" className="alert bad">
           <p>
             Spotify connection failed: <code className="font-[family-name:var(--mono)]">{auth_error}</code>. Try

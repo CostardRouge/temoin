@@ -229,24 +229,51 @@ const KEY_ACTIVE = "accounts.active_id";
 /**
  * Creates the account or refreshes its token — never touches the other rows.
  * This is what makes reconnecting a different Spotify account non-destructive.
+ *
+ * `ownerSub` is the Sésame subject of whoever connected it (migration 0010;
+ * NULL = the instance operator's). It is written on creation and on an
+ * unowned row, never changed once set: a reconnection keeps the owner, and
+ * whether someone may reconnect at all is decided BEFORE this is called
+ * (`connectDecision`), since this would overwrite the refresh token.
  */
 export function upsertAccount(
   env: Env,
   id: string,
   displayName: string | null,
   refreshToken: string,
-  scope: string | null
+  scope: string | null,
+  ownerSub: string | null = null
 ): void {
   env.DB.prepare(
-    `INSERT INTO accounts (id, display_name, refresh_token, scope, connected_at, last_seen_at, status)
-     VALUES (?, ?, ?, ?, ?, ?, 'ok')
+    `INSERT INTO accounts (id, display_name, refresh_token, scope, connected_at, last_seen_at, status, owner_sub)
+     VALUES (?, ?, ?, ?, ?, ?, 'ok', ?)
      ON CONFLICT(id) DO UPDATE SET
        display_name  = excluded.display_name,
        refresh_token = excluded.refresh_token,
        scope         = COALESCE(excluded.scope, accounts.scope),
        last_seen_at  = excluded.last_seen_at,
-       status        = 'ok'`
-  ).run(id, displayName, refreshToken, scope, nowIso(), nowIso());
+       status        = 'ok',
+       owner_sub     = COALESCE(accounts.owner_sub, excluded.owner_sub)`
+  ).run(id, displayName, refreshToken, scope, nowIso(), nowIso(), ownerSub);
+}
+
+/** The account's owner: a Sésame subject, null for the operator's, undefined when no such account. */
+export function accountOwner(env: Env, id: string): string | null | undefined {
+  const row = env.DB.prepare(`SELECT owner_sub FROM accounts WHERE id = ?`).get(id) as
+    | { owner_sub: string | null }
+    | undefined;
+  return row === undefined ? undefined : row.owner_sub;
+}
+
+/**
+ * Gives every account with no owner to this Sésame subject — called when an
+ * `admin` signs in through Sésame (app/api/auth/sesame/callback). The accounts
+ * connected before owners existed are the instance owner's, and the first
+ * admin to sign in afterwards is the owner (docs/accounts.md, step 1). Later
+ * calls find nothing left to claim. Returns how many were claimed.
+ */
+export function claimUnownedAccounts(env: Env, ownerSub: string): number {
+  return env.DB.prepare(`UPDATE accounts SET owner_sub = ? WHERE owner_sub IS NULL`).run(ownerSub).changes;
 }
 
 /** Token rotation only — leaves connected_at and display_name alone. */

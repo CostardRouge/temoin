@@ -89,3 +89,77 @@ profile lookup failure can never leave a token stored under an unknown identity
 — then upserts the account and makes it active.
 
 The previous account is untouched: same token, same cursors, same events.
+
+## Toward several people (decided 2026-11-30, not built)
+
+The owner wants Témoin to serve several people, as Sillon already does: the
+owner and up to four friends, each invited through Sésame and allow-listed in
+the Spotify dashboard (Development Mode caps an app at **five users, owner
+included**; Témoin's Spotify app is not Sillon's, so the cap and the quota are
+Témoin's own). "Still mono-user" above describes the code until this ships.
+
+**What already holds.** The partitioning is the hard part and it is done:
+every collected table, every cursor and every refresh token is per account,
+connecting one account never touches another, and the rate-limit cooldown is
+already global — right, since Spotify's quota is per app. One person's 429
+pauses everyone; that is accepted, as in Sillon. `artists` is shared reference
+data and enriches everyone for the same price.
+
+**What has to change**, as five pull requests in this order:
+
+1. **Identity — done 2026-12-02.** The session (`lib/auth/jwt.ts`) carries
+   `{sub, role, v: 2}`: the Sésame subject and the ID token's `role` claim
+   (scope `openid profile email role`), `admin` only for exactly `admin`,
+   `user` otherwise (`lib/auth/session.ts`). Token and proxy instances sign
+   their one operator as `sub: "local"`, `admin`. A cookie from before
+   (`sub: "admin"`, no `v`) still opens a token instance but names nobody
+   under Sésame, so it is refused there and the next visit signs in again.
+   Migration `0010` adds `accounts.owner_sub` (NULL = the instance
+   operator's); the first `admin` to sign in through Sésame claims every
+   NULL account (`claimUnownedAccounts`). Connecting goes through
+   `connectDecision` (`lib/server/ownership.ts`) **before** anything is
+   written: a new account becomes the connector's, an account is reconnected
+   only by its owner, the operator's NULL accounts only by an admin, nobody
+   else's ever, admin included. Only an admin's connection makes an account
+   the active one. **Not yet**: a role change takes effect at the person's
+   next sign-in, up to 30 days later (the session's lifetime) — step 2 must
+   decide whether that delay is acceptable once roles gate pages. **Do not
+   invite friends before steps 2 and 3**: until then everyone signed in sees
+   every account.
+2. **Authorization.** `scopeParam` (`lib/server/query.ts`) takes any
+   `?account=` at its word today — fine with one person, the whole isolation
+   with two. It becomes the check: a `user` reads only the accounts tied to his
+   `sub`; `admin` alone reaches System, backups, the run buttons of other
+   accounts and the administration/statistics page. Tests on the gate both ways.
+3. **The scheduler collects every enrolled account** (status `ok`),
+   sequentially and spaced, one error per account rather than per tick, the
+   `liked`/`artists` cadences evaluated per account. ntfy's throttle keys
+   (`notify.last.<kind>`) become per account, or one friend's revoked token
+   silences the owner's alert for six hours — unless alerting has moved to the
+   homelab's Grafana by then (`docs/memory/observability.md`), where the
+   metrics carry the account as a label. The "active account"
+   notion (about 25 call sites) gives way to a per-account status. The adaptive
+   playback cadence (`docs/memory/collectors.md`) comes with this step.
+4. **Leaving.** CLAUDE.md forbids deleting from `events`; that rule protects
+   the owner's irreplaceable history. A friend who leaves must be able to have
+   his deleted (Sillon's "Forget my data"): an explicit, loud path scoped to one
+   `account_id`, plus his own NDJSON export beforehand. Backups keep the data
+   until they rotate, and the notice says so. CLAUDE.md is amended in the same
+   pull request. A short "Your data" page (what is kept, who sees what, export,
+   deletion) and the showcase's description follow.
+5. **The administration page**: per account, collection health, Spotify calls
+   by code, 429 cooldowns, last activity — from what the database already
+   holds. Not what Spotify's dashboard already shows (users, request volume).
+
+**The admin sees collection health, never friends' listening** (the owner,
+2026-11-30: « ça serait trop confidentiel »). The `admin` role opens the
+administration pages — runs, gaps, calls, cooldowns, last activity, per
+account — but it does **not** widen `scopeParam`: the history pages (Trace,
+Library, export) answer only for the accounts tied to the signed-in `sub`,
+admin included. The database holds everything, the interface does not show
+it: the "Your data" page says both.
+
+**Sizing**: 52 MB per person after the production compaction, so five people
+fit comfortably. Without playback, five accounts make a few hundred Spotify
+calls a day (`played` alone is 48 per account); playback dominates, which is
+why its cadence becomes adaptive first.

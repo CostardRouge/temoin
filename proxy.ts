@@ -30,7 +30,19 @@ import { signInPath } from "./lib/auth/login-target";
 // starts there, and its callback is protected by its signed flow cookie.
 // /health is /api/health under the conventional name (app/health/route.ts):
 // probes written against it must not ride the login redirect.
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/auth/sesame", "/api/health", "/health", "/api/spotify/callback", "/auth/callback"];
+// /api/metrics is scraped by the homelab's Prometheus, which has no session:
+// it is guarded by its own bearer token (METRICS_TOKEN, lib/server/metrics.ts)
+// and answers 404 while that token is unset.
+const PUBLIC_PATHS = [
+  "/login",
+  "/api/auth/login",
+  "/api/auth/sesame",
+  "/api/health",
+  "/health",
+  "/api/metrics",
+  "/api/spotify/callback",
+  "/auth/callback",
+];
 
 export async function proxy(req: NextRequest) {
   const { pathname } = req.nextUrl;

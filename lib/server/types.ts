@@ -34,6 +34,12 @@ export interface Env {
    * because a dead poller sends nothing.
    */
   WATCHDOG_URL?: string;
+  /**
+   * Bearer token Prometheus sends to GET /api/metrics (lib/server/metrics.ts).
+   * Unset: the endpoint answers 404 and exposes nothing. The homelab's
+   * Prometheus reads it from a root-owned file, never from its config.
+   */
+  METRICS_TOKEN?: string;
   /** Empty string is legal in proxy and sesame modes — see AUTH_MODE. */
   ADMIN_TOKEN: string;
   /**
@@ -89,10 +95,16 @@ export interface Account {
   connected_at: string;
   last_seen_at: string | null;
   status: "ok" | "revoked";
+  /**
+   * Sésame subject of the person who connected it (migration 0010). NULL: the
+   * instance operator's — every account connected before owners existed, and
+   * every account of a token or proxy instance.
+   */
+  owner_sub: string | null;
 }
 
-/** Account view safe to serve over HTTP — no refresh token. */
-export type PublicAccount = Omit<Account, "refresh_token">;
+/** Account view safe to serve over HTTP — no refresh token, no Sésame subject. */
+export type PublicAccount = Omit<Account, "refresh_token" | "owner_sub">;
 
 export type RunStatus = "ok" | "partial" | "error";
 
@@ -214,6 +226,7 @@ export function loadEnvFromProcess(db: Database.Database): Env {
     SPOTIFY_REFRESH_TOKEN: process.env.SPOTIFY_REFRESH_TOKEN,
     SPOTIFY_REDIRECT_URI: process.env.SPOTIFY_REDIRECT_URI,
     WATCHDOG_URL: process.env.WATCHDOG_URL,
+    METRICS_TOKEN: process.env.METRICS_TOKEN || undefined,
     // In proxy mode the token becomes optional: the proxy authenticates. It is
     // still honoured when set, which keeps curl working locally. In sesame
     // mode it is not used at all: /api/auth/login refuses every token.

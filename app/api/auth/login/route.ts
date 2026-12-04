@@ -1,7 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { getEnv } from "@/lib/server/runtime";
-import { signSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_S } from "@/lib/auth/jwt";
+import { LOCAL_SUB, signSessionToken, SESSION_COOKIE, SESSION_MAX_AGE_S } from "@/lib/auth/jwt";
 
 function safeEqual(a: string, b: string): boolean {
   const ba = Buffer.from(a);
@@ -25,7 +25,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invalid token" }, { status: 401 });
   }
 
-  const session = await signSessionToken();
+  // The token names nobody: whoever holds it is the instance's one operator.
+  const session = await signSessionToken({ sub: LOCAL_SUB, role: "admin" });
   const res = NextResponse.json({ ok: true });
   res.cookies.set(SESSION_COOKIE, session, {
     httpOnly: true,

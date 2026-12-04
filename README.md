@@ -346,6 +346,13 @@ Connect provider (`costardrouge/sesame`), which opens the same JWT session; no
 Sésame refused or failed, with « Sign in with Sésame » to try again. Set `SESAME_ISSUER`, `SESAME_CLIENT_ID` and
 `SESAME_CLIENT_SECRET` from the app `temoin` in Sésame, whose redirect
 is `<this origin>/api/auth/sesame/callback`; who may sign in is decided there.
+The session names the person (their Sésame subject) and their **role**, read
+from the ID token's `role` claim: declare `admin` and `user` on the app
+`temoin` in Sésame and give yourself `admin` (`member add temoin <email>
+--role admin`); anyone else, or anyone without a role, is `user`. A role
+change takes effect at the person's next sign-in. Each connected Spotify
+account records who connected it; your accounts from before are yours at your
+first sign-in as `admin`.
 
 `AUTH_MODE=proxy` — your reverse proxy authenticates (Cloudflare Access,
 Traefik basic auth…) and the sign-in screen is skipped entirely. Set
@@ -374,6 +381,34 @@ with how the *previous* run ended: a clean stop (docker stop, redeploy) at
 exit** — no signal seen, no crash recorded — which means OOM-kill, SIGKILL or
 power loss, reported with the last known timestamp and memory footprint. A
 restart you didn't order stops being a mystery.
+
+## Prometheus metrics
+
+`GET /api/metrics` serves collection health in Prometheus' text format, for a
+Prometheus + Grafana that alerts on it (the owner's homelab does). Set
+**`METRICS_TOKEN`** to a long random string and give Prometheus the same value
+as a bearer token; while it is unset the endpoint answers 404.
+
+```yaml
+scrape_configs:
+  - job_name: temoin
+    authorization:
+      credentials_file: /etc/prometheus/temoin-metrics-token
+    static_configs:
+      - targets: [temoin:3000]
+```
+
+What it says: the accounts and whether their token still works, each
+collector's last success and last run status, runs and Spotify requests by
+HTTP status over the last 24 hours, the 429 cooldown, declared gaps, the last
+backup and the database's size (`lib/server/metrics.ts` has the list). What it
+never says: a track, a play count, an hour of listening. Accounts carry an
+opaque label, the first 8 hex characters of the SHA-256 of their Spotify id.
+
+Alerts worth writing on it: `time() - temoin_collector_last_success_timestamp_seconds{collector="played"} > 3600`
+(collection has stopped), `temoin_account_connected == 0` (reconnect the
+account), `temoin_rate_limited == 1` for more than two hours, and
+`delta(temoin_gaps[1h]) > 0` (history lost for good; a gauge, hence `delta`).
 
 ## Backup and export
 
