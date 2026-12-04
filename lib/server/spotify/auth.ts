@@ -11,6 +11,7 @@ import {
   updateAccountToken,
   upsertAccount,
 } from "../db";
+import { type Access, canRead } from "../access";
 import { type Connector, connectDecision } from "../ownership";
 import { Account, AuthError, Env, PublicAccount, TransientError } from "../types";
 
@@ -345,8 +346,14 @@ export type AccountWithScope = PublicAccount & {
 /** The shape authStatus serves — shared with the UI components that render it. */
 export type AuthStatusView = ReturnType<typeof authStatus>;
 
-/** Non-throwing variant for status endpoints, which must answer even when broken. */
-export function authStatus(env: Env): {
+/**
+ * Non-throwing variant for status endpoints, which must answer even when broken.
+ *
+ * With an Access, only the accounts that person may read (lib/server/access.ts):
+ * a friend's page never lists the owner's account, nor names the account being
+ * collected when it is not theirs. Without one — the CLI, the scheduler — all.
+ */
+export function authStatus(env: Env, access?: Access | null): {
   connected: boolean;
   active_account_id: string | null;
   accounts: AccountWithScope[];
@@ -354,10 +361,16 @@ export function authStatus(env: Env): {
   scope_state: ScopeState;
   scopes_missing: string[];
 } {
-  const accounts = listAccounts(env);
-  const activeId = getActiveAccountId(env);
+  const everyAccount = listAccounts(env);
+  const accounts = access ? everyAccount.filter((a) => canRead(access, a.id)) : everyAccount;
+  const active = getActiveAccountId(env);
+  const activeId = active !== null && (!access || canRead(access, active)) ? active : null;
+  // The legacy bootstrap is the instance's, not a person's: only when there is
+  // no account at all, and only told to someone who reads every account.
   const legacyPending =
-    accounts.length === 0 && (getGlobalState(env, LEGACY_KEY_REFRESH) !== null || !!env.SPOTIFY_REFRESH_TOKEN);
+    everyAccount.length === 0 &&
+    (!access || access.all || access.session.role === "admin") &&
+    (getGlobalState(env, LEGACY_KEY_REFRESH) !== null || !!env.SPOTIFY_REFRESH_TOKEN);
 
   const withScope: AccountWithScope[] = accounts.map((a) => {
     const sc = scopeStatus(env, a.scope);
@@ -367,13 +380,13 @@ export function authStatus(env: Env): {
   // Top-level verdict = the ACTIVE account's, since that is the one collecting.
   // Falling back to the first account keeps the banner honest while the pointer
   // is stale, which is exactly what resolveActiveAccount would do.
-  const active = withScope.find((a) => a.id === activeId) ?? withScope[0];
+  const shown = withScope.find((a) => a.id === activeId) ?? withScope[0];
   return {
     connected: accounts.length > 0 || legacyPending,
     active_account_id: activeId,
     accounts: withScope,
     legacy_token_pending: legacyPending,
-    scope_state: active?.scope_state ?? "unknown",
-    scopes_missing: active?.scopes_missing ?? [],
+    scope_state: shown?.scope_state ?? "unknown",
+    scopes_missing: shown?.scopes_missing ?? [],
   };
 }

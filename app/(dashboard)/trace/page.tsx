@@ -1,8 +1,8 @@
 import Link from "next/link";
+import { pageScope } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
-import { getActiveAccountId, listGaps } from "@/lib/server/db";
+import { listGaps } from "@/lib/server/db";
 import { lastLocalDays, traceDays } from "@/lib/server/trace";
-import { GLOBAL_SCOPE } from "@/lib/server/types";
 import { formatTimestamp } from "@/lib/format";
 import { renderTime } from "@/lib/clock";
 import Icon from "@/components/Icon";
@@ -25,7 +25,7 @@ export default async function TracePage({
 }) {
   const { week: weekParam, account } = await searchParams;
   const env = getEnv();
-  const scope = account || getActiveAccountId(env) || GLOBAL_SCOPE;
+  const { scope } = await pageScope(env, account);
   const week = Math.max(0, Math.min(520, Number.parseInt(weekParam ?? "0", 10) || 0));
   const now = renderTime();
   const days = traceDays(env, scope, env.TIMEZONE, now, 7, week).reverse();

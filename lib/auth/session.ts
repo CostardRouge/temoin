@@ -1,4 +1,3 @@
-import type { NextRequest } from "next/server";
 import { LOCAL_SUB, type Role, SESSION_COOKIE, type Session, type SessionClaims, verifySessionToken } from "./jwt";
 
 export type AuthMode = "token" | "proxy" | "sesame";
@@ -44,6 +43,12 @@ export function sessionFromClaims(claims: SessionClaims | null, mode: AuthMode):
   return null;
 }
 
+/** What readSession needs from a request: a route's NextRequest, or a page's cookies() and headers(). */
+export interface SessionSource {
+  cookies: { get(name: string): { value: string } | undefined };
+  headers: { get(name: string): string | null };
+}
+
 /**
  * Who is signed in, from a request's cookie (or, in proxy mode, from the
  * proxy's word):
@@ -59,7 +64,7 @@ export function sessionFromClaims(claims: SessionClaims | null, mode: AuthMode):
  *    directly — bypassing the proxy — is still rejected; without it, every
  *    request that reaches the process is trusted (warned about at startup).
  */
-export async function readSession(req: Pick<NextRequest, "cookies" | "headers">): Promise<Session | null> {
+export async function readSession(req: SessionSource): Promise<Session | null> {
   const mode = authMode();
   if (mode === "proxy") {
     const header = process.env.PROXY_AUTH_HEADER;
@@ -72,11 +77,6 @@ export async function readSession(req: Pick<NextRequest, "cookies" | "headers">)
   const token = req.cookies.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   return sessionFromClaims(await verifySessionToken(token), mode);
-}
-
-/** The gate's question (proxy.ts): is anyone signed in? */
-export async function isAuthorized(req: NextRequest): Promise<boolean> {
-  return (await readSession(req)) !== null;
 }
 
 /**

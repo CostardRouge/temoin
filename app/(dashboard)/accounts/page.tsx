@@ -1,3 +1,6 @@
+import { notFound } from "next/navigation";
+import { pageAccess } from "@/lib/auth/viewer";
+import { isAdmin, onlyReadable } from "@/lib/server/access";
 import { getEnv } from "@/lib/server/runtime";
 import { eventCountsByAccount } from "@/lib/server/db";
 import { authStatus } from "@/lib/server/spotify/auth";
@@ -6,10 +9,13 @@ import AccountActions from "@/components/AccountActions";
 import Icon from "@/components/Icon";
 import StatusPill from "@/components/StatusPill";
 
-export default function AccountsPage() {
+/** Every person sees their own accounts here, admin included: friends' accounts never show on this page. */
+export default async function AccountsPage() {
   const env = getEnv();
-  const auth = authStatus(env);
-  const counts = eventCountsByAccount(env);
+  const access = await pageAccess(env);
+  if (!access) notFound();
+  const auth = authStatus(env, access);
+  const counts = onlyReadable(access, eventCountsByAccount(env));
 
   return (
     <div>
@@ -75,7 +81,7 @@ export default function AccountsPage() {
                       {a.scope_state === "unknown" && <StatusPill tone="neutral">unknown</StatusPill>}
                     </td>
                     <td className="px-3 py-2">
-                      <AccountActions id={a.id} isActive={isActive} />
+                      <AccountActions id={a.id} isActive={isActive} canCollect={isAdmin(access)} />
                     </td>
                   </tr>
                 );

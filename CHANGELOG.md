@@ -32,6 +32,10 @@ major number comes from.
 
 ### Security
 
+- With Sésame, each person now sees only the Spotify accounts they connected — the admin included — and an
+  address naming someone else's account answers as if it did not exist. System, Storage, the backups and the
+  Run buttons are the admin's alone. A session now lasts a day instead of thirty, so a role taken away in
+  Sésame stops counting within a day.
 - Next.js is updated to 16.4.6, which closes seven moderate security advisories in 16.4.3 (cache entries
   leaking or poisoned across visitors, HttpOnly cookies exposed on Edge routes, an SVG check bypassed in image
   optimisation, responses mixed between clients when forwarded).

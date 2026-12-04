@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { isAdminOnlyPath } from "@/lib/auth/admin-paths";
 import { cycleTheme } from "@/lib/theme";
 
 interface Command {
@@ -32,14 +33,18 @@ const SECTIONS = [
   { label: "System — storage", href: "/database" },
 ];
 
-export default function CommandPalette() {
+/** `isAdmin`: a `user` is offered neither the instance's pages nor the run actions (lib/auth/admin-paths.ts). */
+export default function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [index, setIndex] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
-  const sections = SECTIONS;
+  const sections = useMemo(
+    () => (isAdmin ? SECTIONS : SECTIONS.filter((s) => !isAdminOnlyPath(s.href.split("?")[0]))),
+    [isAdmin]
+  );
 
   const commands: Command[] = useMemo(() => {
     const go = (href: string) => () => {
@@ -61,9 +66,13 @@ export default function CommandPalette() {
     };
     return [
       ...sections.map((s) => ({ label: s.label, group: "Go to" as const, run: go(s.href) })),
-      { label: "Run played collector", group: "Action", run: runCollector("played") },
-      { label: "Run liked collector", group: "Action", run: runCollector("liked") },
-      { label: "Run artists collector", group: "Action", run: runCollector("artists") },
+      ...(isAdmin
+        ? [
+            { label: "Run played collector", group: "Action" as const, run: runCollector("played") },
+            { label: "Run liked collector", group: "Action" as const, run: runCollector("liked") },
+            { label: "Run artists collector", group: "Action" as const, run: runCollector("artists") },
+          ]
+        : []),
       {
         label: "Export events as NDJSON",
         group: "Action",
@@ -118,7 +127,7 @@ export default function CommandPalette() {
       },
     ];
      
-  }, [router, sections]);
+  }, [router, sections, isAdmin]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -172,7 +181,7 @@ export default function CommandPalette() {
         "7": "/playback",
         "8": "/listening",
         "9": "/trace",
-        "0": "/system",
+        "0": isAdmin ? "/system" : "/accounts",
       };
       if (jump[e.key]) {
         router.push(jump[e.key]);
@@ -200,7 +209,7 @@ export default function CommandPalette() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
      
-  }, [router]);
+  }, [router, isAdmin]);
 
   let lastGroup = "";
 

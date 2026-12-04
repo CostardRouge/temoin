@@ -126,11 +126,26 @@ data and enriches everyone for the same price.
    decide whether that delay is acceptable once roles gate pages. **Do not
    invite friends before steps 2 and 3**: until then everyone signed in sees
    every account.
-2. **Authorization.** `scopeParam` (`lib/server/query.ts`) takes any
-   `?account=` at its word today — fine with one person, the whole isolation
-   with two. It becomes the check: a `user` reads only the accounts tied to his
-   `sub`; `admin` alone reaches System, backups, the run buttons of other
-   accounts and the administration/statistics page. Tests on the gate both ways.
+2. **Authorization — done 2026-12-04.** `lib/server/access.ts` holds the
+   rules, `lib/auth/viewer.ts` reads the session for routes (`scopedRequest`)
+   and pages (`pageScope`); `scopeParam` is gone. Under Sésame a person reads
+   the accounts they own, **admin included** (the admin's view of friends'
+   health is step 5); with no `?account=`, the collected account if it is
+   theirs, else their first, else `NO_ACCOUNT` (a NUL-prefixed id no row
+   carries); someone else's account answers 404, like one that does not
+   exist. Token and proxy operators (`sub: "local"`) read everything, as
+   before. Every list the layout hands to client components is filtered
+   server-side (`accounts`, counts, the collected mark, `authStatus(env,
+   access)`), so no friend's id reaches a browser. The instance is admin-only
+   in the gate (`lib/auth/admin-paths.ts`: `/system`, `/database`,
+   `/api/backup`, `/api/database`, `/api/run`, `/api/accounts/activate` —
+   403 on the API, a redirect to Now for a page); a `user`'s navigation shows
+   "Accounts" in place of System (`sectionsFor`, `subviewsFor` in
+   `lib/nav.ts`), no Run buttons, no backup row. Disconnect stays open to an
+   account's owner. **The session lasts a day under Sésame** (thirty in token
+   mode): a role or membership change reaches Témoin within that day; the
+   lapse is invisible while Sésame's own session is open. Checked end to end
+   against a stand-in Sésame with an admin and a friend.
 3. **The scheduler collects every enrolled account** (status `ok`),
    sequentially and spaced, one error per account rather than per tick, the
    `liked`/`artists` cadences evaluated per account. ntfy's throttle keys

@@ -6,7 +6,7 @@ import { Suspense } from "react";
 import Icon from "./Icon";
 import { AccountAvatar, type AccountOption } from "./AccountMenu";
 import { useStatus, verdictOf } from "./useStatus";
-import { SUBVIEWS, sectionOf } from "@/lib/nav";
+import { sectionOf, subviewsFor } from "@/lib/nav";
 
 const TITLES: Record<string, { title: string; sub: string }> = {
   "/": { title: "Now", sub: "Is collection alive, and did anything go missing" },
@@ -28,10 +28,10 @@ const TITLES: Record<string, { title: string; sub: string }> = {
  * the health chip on every page but Now (which says it in a sentence), the
  * ⌘K palette and the account button that replaced the "More" sheet.
  */
-function SubNav({ pathname }: { pathname: string }) {
+function SubNav({ pathname, isAdmin }: { pathname: string; isAdmin: boolean }) {
   const searchParams = useSearchParams();
-  const section = sectionOf(pathname);
-  const views = section ? SUBVIEWS[section.id] : undefined;
+  const section = sectionOf(pathname, isAdmin);
+  const views = section ? subviewsFor(section.id, isAdmin) : undefined;
   if (!views) return null;
   // Keep the viewed account across views: ?account= is the scope every page reads.
   const account = searchParams.get("account");
@@ -47,7 +47,15 @@ function SubNav({ pathname }: { pathname: string }) {
   );
 }
 
-export default function Topbar({ accounts, activeAccountId }: { accounts: AccountOption[]; activeAccountId: string | null }) {
+export default function Topbar({
+  accounts,
+  activeAccountId,
+  isAdmin,
+}: {
+  accounts: AccountOption[];
+  activeAccountId: string | null;
+  isAdmin: boolean;
+}) {
   const pathname = usePathname();
   const status = useStatus();
   const t = TITLES[pathname] ?? TITLES["/"];
@@ -86,7 +94,7 @@ export default function Topbar({ accounts, activeAccountId }: { accounts: Accoun
             <p className="text-sm text-[color:var(--ink-2)]">{t.sub}</p>
           </div>
           <Suspense>
-            <SubNav pathname={pathname} />
+            <SubNav pathname={pathname} isAdmin={isAdmin} />
           </Suspense>
         </div>
       )}

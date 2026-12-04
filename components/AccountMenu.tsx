@@ -34,6 +34,11 @@ export interface AccountMenuInfo {
   backupEnabled: boolean;
   /** How many System rows want attention (backups off, no watchdog…). */
   toCheck: number;
+  /**
+   * An admin sees the instance's rows (backups, System); a `user` gets their
+   * Accounts page instead (lib/auth/admin-paths.ts, docs/accounts.md step 2).
+   */
+  isAdmin: boolean;
 }
 
 function initial(name: string): string {
@@ -252,7 +257,7 @@ function DialogInner({
           Export NDJSON
           <span className="menu-meta">{eventsByAccount[v.id] ? `${eventsByAccount[v.id].toLocaleString()} plays` : ""}</span>
         </a>
-        <BackupRow info={info} />
+        {info.isAdmin && <BackupRow info={info} />}
         <button
           type="button"
           className="menu-row desk-only"
@@ -265,13 +270,20 @@ function DialogInner({
           Keyboard shortcuts
           <span className="menu-meta">?</span>
         </button>
-        <Link href="/system" onClick={close} className="menu-row">
-          <Icon name="system" className="h-4 w-4" />
-          System
-          <span className={"menu-meta " + (info.toCheck ? "warn" : "")}>
-            {info.toCheck ? `${info.toCheck} to check` : "all set"}
-          </span>
-        </Link>
+        {info.isAdmin ? (
+          <Link href="/system" onClick={close} className="menu-row">
+            <Icon name="system" className="h-4 w-4" />
+            System
+            <span className={"menu-meta " + (info.toCheck ? "warn" : "")}>
+              {info.toCheck ? `${info.toCheck} to check` : "all set"}
+            </span>
+          </Link>
+        ) : (
+          <Link href="/accounts" onClick={close} className="menu-row">
+            <Icon name="accounts" className="h-4 w-4" />
+            Your Spotify accounts
+          </Link>
+        )}
         <span className="menu-row quiet">
           <Icon name="info" className="h-4 w-4" />
           Témoin

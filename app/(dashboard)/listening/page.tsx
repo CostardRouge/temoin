@@ -1,8 +1,7 @@
 import Link from "next/link";
 import RunNowButton from "@/components/RunNowButton";
+import { pageScope } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
-import { getActiveAccountId } from "@/lib/server/db";
-import { GLOBAL_SCOPE } from "@/lib/server/types";
 import {
   type ListeningFilter,
   filterToParams,
@@ -50,7 +49,7 @@ export default async function ListeningPage({ searchParams }: { searchParams: Pr
   }
 
   const accountParam = params.get("account");
-  const scope = accountParam || getActiveAccountId(env) || GLOBAL_SCOPE;
+  const { scope } = await pageScope(env, accountParam);
   const filter = parseListeningFilter(params);
   const stats = listeningStats(env, scope, filter);
   const { totals } = stats;

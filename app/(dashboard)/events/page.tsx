@@ -1,6 +1,6 @@
+import { pageScope } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
-import { getActiveAccountId, listEvents } from "@/lib/server/db";
-import { GLOBAL_SCOPE } from "@/lib/server/types";
+import { listEvents } from "@/lib/server/db";
 import { formatTimestamp } from "@/lib/format";
 import EventsTable, { EventRowData } from "@/components/EventsTable";
 import Icon from "@/components/Icon";
@@ -26,7 +26,7 @@ type DbEvent = {
 export default async function EventsPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const sp = await searchParams;
   const env = getEnv();
-  const scope = str(sp.account) || getActiveAccountId(env) || GLOBAL_SCOPE;
+  const { scope } = await pageScope(env, str(sp.account));
   const limit = 50;
   const offset = Math.max(0, Number(str(sp.offset)) || 0);
   const order = str(sp.order) === "asc" ? "asc" : "desc";

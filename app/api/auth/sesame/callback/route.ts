@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import * as oidc from "openid-client";
-import { SESSION_COOKIE, SESSION_MAX_AGE_S, type Session, signSessionToken } from "@/lib/auth/jwt";
+import { SESAME_SESSION_MAX_AGE_S, SESSION_COOKIE, type Session, signSessionToken } from "@/lib/auth/jwt";
 import { roleFromClaim } from "@/lib/auth/session";
 import { sesameClient, sesameSettings } from "@/lib/auth/sesame";
 import { SESAME_FLOW_COOKIE, SESAME_FLOW_PATH, type SesameError, originFrom, readFlow } from "@/lib/auth/sesame-flow";
@@ -62,12 +62,12 @@ export async function GET(req: NextRequest) {
     }
   }
   const res = done(flow.next);
-  res.cookies.set(SESSION_COOKIE, await signSessionToken(session), {
+  res.cookies.set(SESSION_COOKIE, await signSessionToken(session, SESAME_SESSION_MAX_AGE_S), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: SESSION_MAX_AGE_S,
+    maxAge: SESAME_SESSION_MAX_AGE_S,
   });
   return res;
 }

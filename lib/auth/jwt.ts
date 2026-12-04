@@ -20,6 +20,18 @@ import { SignJWT, jwtVerify } from "jose";
 const COOKIE_NAME = "sp_session";
 const SESSION_TTL_S = 60 * 60 * 24 * 30; // 30 days — a homelab tool for a handful of people, not a bank
 
+/**
+ * Under Sésame the session lasts one day (decided 2026-12-04, step 2). A role
+ * is read only when the session is minted, so the session's lifetime is how
+ * long a demotion, or a removal from the Sésame app, takes to reach Témoin:
+ * thirty days was too long once roles gate pages. A day matches Grafana's
+ * `LOGIN_MAXIMUM_LIFETIME_DURATION=24h` in the home lab, and costs nearly
+ * nothing: when it lapses the gate sends the browser to Sésame, which answers
+ * at once while its own session is open. Token mode keeps thirty days: there
+ * the token IS the identity, and typing it again every day would buy nothing.
+ */
+const SESAME_SESSION_TTL_S = 60 * 60 * 24;
+
 export type Role = "admin" | "user";
 
 /** Who is signed in. */
@@ -48,11 +60,11 @@ function secretKey(): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
-export async function signSessionToken(session: Session): Promise<string> {
+export async function signSessionToken(session: Session, ttlSeconds: number = SESSION_TTL_S): Promise<string> {
   return new SignJWT({ sub: session.sub, role: session.role, v: 2 })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime(`${SESSION_TTL_S}s`)
+    .setExpirationTime(`${ttlSeconds}s`)
     .sign(secretKey());
 }
 
@@ -68,3 +80,4 @@ export async function verifySessionToken(token: string): Promise<SessionClaims |
 
 export const SESSION_COOKIE = COOKIE_NAME;
 export const SESSION_MAX_AGE_S = SESSION_TTL_S;
+export const SESAME_SESSION_MAX_AGE_S = SESAME_SESSION_TTL_S;
