@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { authMode, isAuthorized } from "./lib/auth/session";
+import { isAdminOnlyPath } from "./lib/auth/admin-paths";
+import { authMode, readSession } from "./lib/auth/session";
 import { signInPath } from "./lib/auth/login-target";
 
 /**
@@ -50,8 +51,17 @@ export async function proxy(req: NextRequest) {
     return NextResponse.next();
   }
 
-  const authed = await isAuthorized(req);
-  if (authed) return NextResponse.next();
+  const session = await readSession(req);
+  if (session) {
+    // The instance's own pages and actions are the admin's (lib/auth/admin-paths.ts).
+    // A `user` asking for one gets 403 on the API and is sent to Now on a page:
+    // the navigation never offers them, so only a typed or stale URL lands here.
+    if (session.role !== "admin" && isAdminOnlyPath(pathname)) {
+      if (pathname.startsWith("/api/")) return NextResponse.json({ error: "admin only" }, { status: 403 });
+      return NextResponse.redirect(new URL("/", req.url));
+    }
+    return NextResponse.next();
+  }
 
   if (pathname.startsWith("/api/")) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });

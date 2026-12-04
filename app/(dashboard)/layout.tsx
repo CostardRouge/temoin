@@ -1,5 +1,8 @@
+import { notFound } from "next/navigation";
+import { pageAccess } from "@/lib/auth/viewer";
+import { canRead, isAdmin as isAdminAccess, onlyReadable } from "@/lib/server/access";
 import { getEnv } from "@/lib/server/runtime";
-import { eventCountsByAccount, gapCountsByAccount, getActiveAccountId, listAccounts } from "@/lib/server/db";
+import { eventCountsByAccount, gapCountsByAccount, getActiveAccountId } from "@/lib/server/db";
 import { authStatus } from "@/lib/server/spotify/auth";
 import { getRateLimit } from "@/lib/server/spotify/api";
 import { VERSION } from "@/lib/version";
@@ -13,19 +16,27 @@ import AccountDialog from "@/components/AccountMenu";
 import { systemChecks } from "@/lib/server/system";
 
 // Every page under this layout reads live SQLite state (and requires the
-// admin session the proxy already enforces) — never prerender it statically.
+// session the proxy already enforces) — never prerender it statically.
 export const dynamic = "force-dynamic";
 
-export default function DashboardLayout({ children }: { children: React.ReactNode }) {
+export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const env = getEnv();
-  const accounts = listAccounts(env).map((a) => ({ id: a.id, display_name: a.display_name }));
-  const activeAccountId = getActiveAccountId(env);
-  const eventsByAccount = eventCountsByAccount(env);
-  const gapsByAccount = gapCountsByAccount(env);
-  const auth = authStatus(env);
+  // Every list below is this person's (lib/server/access.ts): the account
+  // selector, the counts, the "collected" mark. A friend's account never
+  // reaches a component, so no client code can show it.
+  const access = await pageAccess(env);
+  if (!access) notFound();
+  const isAdmin = isAdminAccess(access);
+  const accounts = access.accounts.map((a) => ({ id: a.id, display_name: a.display_name }));
+  const active = getActiveAccountId(env);
+  const activeAccountId = active !== null && canRead(access, active) ? active : null;
+  const eventsByAccount = onlyReadable(access, eventCountsByAccount(env));
+  const gapsByAccount = onlyReadable(access, gapCountsByAccount(env));
+  const auth = authStatus(env, access);
   const rateLimit = getRateLimit(env);
-  // What System wants looked at, counted once for the sidebar and the menu.
-  const toCheck = systemChecks(env).filter((c) => c.warn).length;
+  // What System wants looked at, counted once for the sidebar and the menu —
+  // the admin's concern only, since System is theirs.
+  const toCheck = isAdmin ? systemChecks(env).filter((c) => c.warn).length : 0;
 
   // overflow-x-clip: whatever a page lets overflow sideways, the window never
   // scrolls horizontally. Without it, a card wider than its column (the Now
@@ -41,20 +52,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         eventsByAccount={eventsByAccount}
         gapsByAccount={gapsByAccount}
         toCheck={toCheck}
+        isAdmin={isAdmin}
       />
       <div className="flex min-w-0 flex-1 flex-col">
-        <Topbar accounts={accounts} activeAccountId={activeAccountId} />
+        <Topbar accounts={accounts} activeAccountId={activeAccountId} isAdmin={isAdmin} />
         <Alerts auth={auth} rateLimit={rateLimit} playbackEnabled={env.PLAYBACK_ENABLED} />
         <main className="tabbar-clearance min-w-0 flex-1 overflow-x-hidden px-4 pt-6 sm:px-8">{children}</main>
       </div>
       <BottomNav activeAccountId={activeAccountId} gapsByAccount={gapsByAccount} />
-      <CommandPalette />
+      <CommandPalette isAdmin={isAdmin} />
       <ShortcutsDialog />
       <AccountDialog
         accounts={accounts}
         activeId={activeAccountId}
         eventsByAccount={eventsByAccount}
-        info={{ version: VERSION, backupDir: env.BACKUP_DIR, backupEnabled: env.BACKUP_ENABLED, toCheck }}
+        info={{ version: VERSION, backupDir: env.BACKUP_DIR, backupEnabled: env.BACKUP_ENABLED, toCheck, isAdmin }}
       />
     </div>
   );

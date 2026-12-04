@@ -1,13 +1,15 @@
-import { NextRequest } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
+import { scopedRequest } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
 import { countEvents, iterateEventsNdjson } from "@/lib/server/export";
-import { scopeParam } from "@/lib/server/query";
 
 /** NDJSON export of the events — no secret inside. */
 export async function GET(req: NextRequest) {
   const env = getEnv();
   const url = req.nextUrl;
-  const accountId = scopeParam(env, url.searchParams);
+  const scoped = await scopedRequest(env, req);
+  if (scoped instanceof NextResponse) return scoped;
+  const accountId = scoped.scope;
   const filter = {
     type: url.searchParams.get("type") ?? undefined,
     q: url.searchParams.get("q") ?? undefined,

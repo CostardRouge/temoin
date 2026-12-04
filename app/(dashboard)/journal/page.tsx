@@ -1,9 +1,9 @@
 import Link from "next/link";
+import { pageScope } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
-import { gapsBetween, gapsByStart, getActiveAccountId, healthSnapshot, journalRuns, journalSummary, runCollectors, statsSnapshot } from "@/lib/server/db";
+import { gapsBetween, gapsByStart, healthSnapshot, journalRuns, journalSummary, runCollectors, statsSnapshot } from "@/lib/server/db";
 import { localParts } from "@/lib/server/localtime";
 import { shiftDate } from "@/lib/server/trace";
-import { GLOBAL_SCOPE } from "@/lib/server/types";
 import { buildJournal, daySummary, type JournalDay, type JournalGap, type JournalRun } from "@/lib/journal";
 import { formatDuration } from "@/lib/format";
 import { renderTime } from "@/lib/clock";
@@ -90,7 +90,7 @@ export default async function JournalPage({
   const env = getEnv();
   const tz = env.TIMEZONE;
   const now = renderTime();
-  const scope = sp.account || getActiveAccountId(env) || GLOBAL_SCOPE;
+  const { scope } = await pageScope(env, sp.account);
   const collectors = runCollectors(env, scope);
   const collector = sp.collector && collectors.includes(sp.collector) ? sp.collector : null;
   const gapsOnly = sp.gaps === "1";

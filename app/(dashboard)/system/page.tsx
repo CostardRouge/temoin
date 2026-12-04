@@ -1,5 +1,8 @@
 import Link from "next/link";
 import { getEnv } from "@/lib/server/runtime";
+import { notFound } from "next/navigation";
+import { pageAccess } from "@/lib/auth/viewer";
+import { onlyReadable } from "@/lib/server/access";
 import { eventCountsByAccount } from "@/lib/server/db";
 import { databaseInfo } from "@/lib/server/dbinfo";
 import { authStatus } from "@/lib/server/spotify/auth";
@@ -32,12 +35,19 @@ function Kpi({ label, value, sub, warn }: { label: string; value: string; sub: s
   );
 }
 
-export default function SystemPage() {
+/**
+ * Admin only (proxy.ts, lib/auth/admin-paths.ts). Its account rows are still
+ * the admin's own: friends' collection health belongs to the administration
+ * page (docs/accounts.md, step 5), and their volume of plays is listening.
+ */
+export default async function SystemPage() {
   const env = getEnv();
+  const access = await pageAccess(env);
+  if (!access) notFound();
   const checks = systemChecks(env);
   const info = databaseInfo(env);
-  const auth = authStatus(env);
-  const counts = eventCountsByAccount(env);
+  const auth = authStatus(env, access);
+  const counts = onlyReadable(access, eventCountsByAccount(env));
   const backups = checks.find((c) => c.id === "backups")!;
   const watchdog = checks.find((c) => c.id === "watchdog")!;
   const newestBackup = info.backups[0];

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
+import { scopedRequest } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
 import { listeningStats, parseListeningFilter } from "@/lib/server/listening";
-import { scopeParam } from "@/lib/server/query";
 
 /**
  * The Listening page's numbers, as JSON — same filter vocabulary as the page,
@@ -13,6 +13,7 @@ import { scopeParam } from "@/lib/server/query";
  */
 export async function GET(req: NextRequest) {
   const env = getEnv();
-  const sp = req.nextUrl.searchParams;
-  return NextResponse.json(listeningStats(env, scopeParam(env, sp), parseListeningFilter(sp)));
+  const scoped = await scopedRequest(env, req);
+  if (scoped instanceof NextResponse) return scoped;
+  return NextResponse.json(listeningStats(env, scoped.scope, parseListeningFilter(req.nextUrl.searchParams)));
 }

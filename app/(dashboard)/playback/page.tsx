@@ -1,6 +1,6 @@
+import { pageScope } from "@/lib/auth/viewer";
 import { getEnv } from "@/lib/server/runtime";
-import { getActiveAccountId, listPlaybackSessions } from "@/lib/server/db";
-import { GLOBAL_SCOPE } from "@/lib/server/types";
+import { listPlaybackSessions } from "@/lib/server/db";
 import { formatTimestamp } from "@/lib/format";
 import Icon from "@/components/Icon";
 
@@ -40,7 +40,7 @@ export default async function PlaybackPage({
     );
   }
 
-  const scope = sp.account || getActiveAccountId(env) || GLOBAL_SCOPE;
+  const { scope } = await pageScope(env, sp.account);
   const limit = 50;
   const offset = Math.max(0, Number(sp.offset) || 0);
   const result = listPlaybackSessions(env, scope, { limit, offset });

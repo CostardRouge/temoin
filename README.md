@@ -349,10 +349,13 @@ is `<this origin>/api/auth/sesame/callback`; who may sign in is decided there.
 The session names the person (their Sésame subject) and their **role**, read
 from the ID token's `role` claim: declare `admin` and `user` on the app
 `temoin` in Sésame and give yourself `admin` (`member add temoin <email>
---role admin`); anyone else, or anyone without a role, is `user`. A role
-change takes effect at the person's next sign-in. Each connected Spotify
-account records who connected it; your accounts from before are yours at your
-first sign-in as `admin`.
+--role admin`); anyone else, or anyone without a role, is `user`. Each
+connected Spotify account records who connected it; your accounts from before
+are yours at your first sign-in as `admin`. Everyone reads only their own
+accounts' history — the admin too; only the admin reaches System, Storage,
+the backups and the Run buttons. A session lasts a day under Sésame, so a role
+change or a removal reaches Témoin within a day (Sésame usually signs you back
+in without a click).
 
 `AUTH_MODE=proxy` — your reverse proxy authenticates (Cloudflare Access,
 Traefik basic auth…) and the sign-in screen is skipped entirely. Set

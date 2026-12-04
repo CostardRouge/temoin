@@ -1,11 +1,12 @@
 import Link from "next/link";
+import { pageScope } from "@/lib/auth/viewer";
+import { isAdmin } from "@/lib/server/access";
 import { getEnv } from "@/lib/server/runtime";
-import { getActiveAccountId, healthSnapshot, statsSnapshot } from "@/lib/server/db";
+import { healthSnapshot, statsSnapshot } from "@/lib/server/db";
 import { schedulerEnabled, schedulerOptionsFromProcess } from "@/lib/server/scheduler";
 import { authStatus } from "@/lib/server/spotify/auth";
 import { getRateLimit } from "@/lib/server/spotify/api";
 import { pollsToday, traceDays } from "@/lib/server/trace";
-import { GLOBAL_SCOPE } from "@/lib/server/types";
 import { formatTimestamp, relativeFromNow } from "@/lib/format";
 import { ago, verdict } from "@/lib/verdict";
 import { renderTime } from "@/lib/clock";
@@ -78,11 +79,14 @@ export default async function OverviewPage({
   const { connected, auth_error, account } = await searchParams;
   const env = getEnv();
   const now = renderTime();
-  const scope = account || getActiveAccountId(env) || GLOBAL_SCOPE;
+  const { access, scope } = await pageScope(env, account);
+  // /api/run collects the ACTIVE account, so it acts for everyone: admin only
+  // until each account is collected on its own (docs/accounts.md, step 3).
+  const canRun = isAdmin(access);
   const health = healthSnapshot(env, scope);
   const stats = statsSnapshot(env, scope);
   const sched = schedulerEnabled() ? schedulerOptionsFromProcess() : null;
-  const auth = authStatus(env);
+  const auth = authStatus(env, access);
   const rate = getRateLimit(env);
   const tz = env.TIMEZONE;
 
@@ -173,8 +177,12 @@ export default async function OverviewPage({
             {v.tone === "ok" ? lastLine : v.why}
           </p>
           <div className="mt-2 flex flex-wrap gap-2.5">
-            <RunNowButton collector="played" label="Run played now" variant={v.tone === "ok" ? "outline" : "primary"} />
-            <RunNowButton collector="liked" label="Run liked" variant="outline" />
+            {canRun && (
+              <>
+                <RunNowButton collector="played" label="Run played now" variant={v.tone === "ok" ? "outline" : "primary"} />
+                <RunNowButton collector="liked" label="Run liked" variant="outline" />
+              </>
+            )}
             {/* Wrapped: .btn sets its own display, unlayered, so a `hidden` on
                 the link itself would lose to it. The phone exports from Library. */}
             <span className="hidden md:inline">
@@ -218,7 +226,7 @@ export default async function OverviewPage({
                       {c.iso ? relativeFromNow(c.iso) : "never"} · <span className={`tone-${c.tone === "none" ? "warn" : c.tone}`}>{FRESH_WORD[c.tone ?? "none"]}</span>
                     </span>
                   </div>
-                  <RunNowButton collector={c.id} />
+                  {canRun && <RunNowButton collector={c.id} />}
                 </div>
               ))}
             </div>

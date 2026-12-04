@@ -9,7 +9,7 @@ import Icon from "./Icon";
 import Mark from "./Mark";
 import { useStatus, verdictOf } from "./useStatus";
 import { ago } from "@/lib/verdict";
-import { GROUPS, SECTIONS, sectionOf } from "@/lib/nav";
+import { GROUPS, sectionOf, sectionsFor } from "@/lib/nav";
 
 /**
  * The desk's only chrome (2026-11-27, design lab iteration 2): the mark, the
@@ -39,16 +39,18 @@ function NavList({
   eventsByAccount,
   gapsByAccount,
   toCheck,
+  isAdmin,
 }: {
   activeAccountId: string | null;
   eventsByAccount: Record<string, number>;
   gapsByAccount: Record<string, number>;
   toCheck: number;
+  isAdmin: boolean;
 }) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const viewing = searchParams.get("account") || activeAccountId || "";
-  const current = sectionOf(pathname);
+  const current = sectionOf(pathname, isAdmin);
   const gaps = gapsByAccount[viewing] ?? 0;
   const events = eventsByAccount[viewing];
 
@@ -74,7 +76,7 @@ function NavList({
       {GROUPS.map((g) => (
         <div key={g} className="flex flex-col gap-0.5">
           <span className="menu-label px-3 pb-1 pt-4">{g}</span>
-          {SECTIONS.filter((s) => s.group === g).map((s) => {
+          {sectionsFor(isAdmin).filter((s) => s.group === g).map((s) => {
             const active = current?.id === s.id;
             return (
               <Link
@@ -106,12 +108,14 @@ export default function Sidebar({
   eventsByAccount,
   gapsByAccount,
   toCheck,
+  isAdmin,
 }: {
   accounts: AccountOption[];
   activeAccountId: string | null;
   eventsByAccount: Record<string, number>;
   gapsByAccount: Record<string, number>;
   toCheck: number;
+  isAdmin: boolean;
 }) {
   return (
     <aside className="sticky top-0 hidden h-screen w-[248px] shrink-0 flex-col border-r border-[color:var(--line)] bg-[color:var(--surface)] px-3.5 pb-3.5 pt-5 md:flex">
@@ -136,7 +140,7 @@ export default function Sidebar({
       </button>
 
       <Suspense>
-        <NavList activeAccountId={activeAccountId} eventsByAccount={eventsByAccount} gapsByAccount={gapsByAccount} toCheck={toCheck} />
+        <NavList activeAccountId={activeAccountId} eventsByAccount={eventsByAccount} gapsByAccount={gapsByAccount} toCheck={toCheck} isAdmin={isAdmin} />
       </Suspense>
 
       <div className="flex flex-col gap-3 pt-3">

@@ -9,7 +9,7 @@
 import assert from "node:assert/strict";
 import { before, describe, it } from "node:test";
 import { SignJWT } from "jose";
-import { LOCAL_SUB, signSessionToken, verifySessionToken } from "../lib/auth/jwt";
+import { LOCAL_SUB, SESAME_SESSION_MAX_AGE_S, SESSION_MAX_AGE_S, signSessionToken, verifySessionToken } from "../lib/auth/jwt";
 import { ownerSubFor, roleFromClaim, sessionFromClaims } from "../lib/auth/session";
 
 const SECRET = "test-jwt-secret-0123456789abcdef0123456789";
@@ -32,6 +32,20 @@ describe("signSessionToken / verifySessionToken", () => {
     const claims = await verifySessionToken(await signSessionToken({ sub: "sesame-sub-1", role: "user" }));
     assert.equal(sessionFromClaims(claims, "sesame")?.sub, "sesame-sub-1");
     assert.equal(sessionFromClaims(claims, "sesame")?.role, "user");
+  });
+
+  it("lasts a day under Sésame and thirty days by default", async () => {
+    assert.equal(SESAME_SESSION_MAX_AGE_S, 86_400, "a role change reaches Témoin within a day");
+    assert.equal(SESSION_MAX_AGE_S, 30 * 86_400);
+    const life = async (ttl?: number) => {
+      const claims = (await verifySessionToken(await signSessionToken({ sub: "s", role: "user" }, ttl))) as {
+        iat: number;
+        exp: number;
+      };
+      return claims.exp - claims.iat;
+    };
+    assert.equal(await life(SESAME_SESSION_MAX_AGE_S), 86_400);
+    assert.equal(await life(), 30 * 86_400);
   });
 
   it("refuses a token signed with another secret, or tampered with", async () => {
