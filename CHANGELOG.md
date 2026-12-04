@@ -24,6 +24,10 @@ major number comes from.
 
 ### Changed
 
+- The playback collector asks Spotify less often when nothing plays: every 30 s while playing (was 15 s), then
+  slower and slower when idle, up to 5 minutes, or 30 minutes in the hours your own history shows you never
+  listen. It wakes up at once when a new play is collected or when you open Témoin, and Now shows the cadence
+  it chose and why. "Played in full" is now accurate to about 30 s instead of 15.
 - Every connected Spotify account is now collected, each on its own schedule, instead of one chosen account:
   a friend's account is collected as well as yours, and one account's revoked token or failed run no longer
   affects the others. Each person can run their own account's collectors from Now.

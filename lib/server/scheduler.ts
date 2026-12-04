@@ -4,6 +4,7 @@ import { collectPlayback } from "./collectors/playback";
 import {
   getGlobalState,
   getState,
+  listenTimesSince,
   logRun,
   purgePlaybackSamples,
   purgeRawRows,
@@ -11,6 +12,7 @@ import {
 } from "./db";
 import { notifyOnce, notifyRecovered } from "./notify";
 import { runRound } from "./run-core";
+import { type Cadence, type CadenceOptions, hourOfWeek, nextCadence, PROFILE_WEEKS, quietHours } from "./playback-cadence";
 import { getRateLimit } from "./spotify/api";
 import { Account, AuthError, Env, RunStatus, TransientError, nowIso } from "./types";
 
@@ -78,6 +80,16 @@ export function startScheduler(env: Env, opts: SchedulerOptions): void {
     try {
       const results = await runRound(collector, "cron", env, due);
       if (results.length > 0) console.log(`[scheduler] collector ${collector}:`, JSON.stringify(results));
+      // The strongest sign someone is listening, and a free one: this round
+      // just read their recent plays. A play in the last 20 minutes wakes
+      // that account's playback (playback-cadence.ts, point 4).
+      if (collector === "played") {
+        for (const r of results) {
+          if (r.status !== "ok") continue;
+          const last = getState(env, r.account_id, "played.last_played_at");
+          if (last && Date.now() - Date.parse(last) < 20 * 60_000) wakePlayback(r.account_id, "a recent play");
+        }
+      }
     } catch (e) {
       // runRound already catches everything per account (I1) — this only
       // catches the unexpected.
@@ -206,10 +218,7 @@ export function startScheduler(env: Env, opts: SchedulerOptions): void {
 
 // ---------- playback ticker (opt-in) ----------
 
-export interface PlaybackOptions {
-  pollSeconds: number;
-  idlePollSeconds: number;
-  idleAfter: number;
+export interface PlaybackOptions extends CadenceOptions {
   retentionDays: number;
 }
 
@@ -219,9 +228,13 @@ export function playbackEnabled(): boolean {
 
 export function playbackOptionsFromProcess(): PlaybackOptions {
   return {
-    pollSeconds: Number(process.env.PLAYBACK_POLL_SECONDS ?? "15"),
+    // 30 s, was 15 (2026-12-04, the owner): completion is sampled, so it is
+    // now accurate to about 30 s, and the cost per playing hour halves.
+    pollSeconds: Number(process.env.PLAYBACK_POLL_SECONDS ?? "30"),
     idlePollSeconds: Number(process.env.PLAYBACK_IDLE_POLL_SECONDS ?? "60"),
     idleAfter: Number(process.env.PLAYBACK_IDLE_AFTER ?? "4"),
+    idleMaxSeconds: Number(process.env.PLAYBACK_IDLE_MAX_SECONDS ?? "300"),
+    quietMaxSeconds: Number(process.env.PLAYBACK_QUIET_MAX_SECONDS ?? "1800"),
     retentionDays: Number(process.env.PLAYBACK_RETENTION_DAYS ?? "30"),
   };
 }
@@ -254,6 +267,13 @@ const SUMMARY_EVERY_MS = 3_600_000;
 interface PlaybackAccountState {
   idleStreak: number;
   nextAt: number;
+  /** The delay chosen at the last poll, and why — shown on Now and in /api/metrics. */
+  cadence: Cadence | null;
+  /** The quiet hours of the week (null: too little history), refreshed daily. */
+  quiet: Set<number> | null;
+  quietAt: number;
+  /** Last wake-up, so a burst of page loads wakes an account once. */
+  wokenAt: number;
   /** Set on a fatal error so we stop hammering; re-checked on expiry, so a reconnection revives it. */
   pausedUntil: number;
   ticks: number;
@@ -263,9 +283,49 @@ interface PlaybackAccountState {
   lastSummaryAt: number;
 }
 
+/**
+ * The running ticker's handle, shared through globalThis: instrumentation.ts
+ * starts the ticker, while the layout and the routes that read or wake it may
+ * be loaded as other module instances by Next.js, so a module variable would
+ * not be the same one for both.
+ */
+interface PlaybackControl {
+  wake(accountId: string, why: string): void;
+  cadenceOf(accountId: string): { cadence: Cadence | null; nextAt: number; paused: boolean } | null;
+}
+
+declare global {
+  var __temoinPlayback: PlaybackControl | undefined;
+}
+
+/**
+ * A wake-up at most this often per account: a page load is a weak signal
+ * (browsing is not listening), and a burst of them must not turn into a
+ * burst of polls. A `played` run, every 30 min, is never throttled by it.
+ */
+const WAKE_MIN_INTERVAL_MS = 10 * 60_000;
+
+/** Poll this account now, at the fast cadence for its next few polls (no-op without the ticker). */
+export function wakePlayback(accountId: string, why: string): void {
+  globalThis.__temoinPlayback?.wake(accountId, why);
+}
+
+/** The cadence the ticker chose for this account at its last poll, or null when it runs nowhere. */
+export function playbackCadence(accountId: string): ReturnType<PlaybackControl["cadenceOf"]> {
+  return globalThis.__temoinPlayback?.cadenceOf(accountId) ?? null;
+}
+
 export function startPlaybackTicker(env: Env, opts: PlaybackOptions): void {
   const states = new Map<string, PlaybackAccountState>();
   let lastPurgeAt = Date.now();
+  // One pending timer at a time: a wake-up re-arms it to fire at once, and
+  // `looping` keeps a wake-up during a tick from starting a second loop.
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let looping = false;
+  const schedule = (ms: number): void => {
+    if (timer) clearTimeout(timer);
+    timer = setTimeout(() => void loop(), ms);
+  };
 
   const stateOf = (accountId: string): PlaybackAccountState => {
     let st = states.get(accountId);
@@ -273,6 +333,10 @@ export function startPlaybackTicker(env: Env, opts: PlaybackOptions): void {
       st = {
         idleStreak: 0,
         nextAt: 0,
+        cadence: null,
+        quiet: null,
+        quietAt: 0,
+        wokenAt: 0,
         pausedUntil: 0,
         ticks: 0,
         written: 0,
@@ -302,14 +366,33 @@ export function startPlaybackTicker(env: Env, opts: PlaybackOptions): void {
     st.lastSummaryAt = Date.now();
   };
 
+  // The quiet hours come from the account's own `played` history, read once a
+  // day: eight weeks of timestamps through an index, never the payloads.
+  const refreshQuiet = (accountId: string, st: PlaybackAccountState): void => {
+    if (Date.now() - st.quietAt < 86_400_000) return;
+    st.quietAt = Date.now();
+    try {
+      const since = new Date(Date.now() - PROFILE_WEEKS * 7 * 86_400_000).toISOString();
+      st.quiet = quietHours(listenTimesSince(env, accountId, since), env.TIMEZONE, Date.now());
+    } catch (e) {
+      // No profile is the safe side: the plain idle ceiling applies.
+      st.quiet = null;
+      console.error(`[playback] ${accountId}: could not read the quiet hours:`, e);
+    }
+  };
+
   const pollOne = async (account: Account, st: PlaybackAccountState): Promise<void> => {
     let delayS = opts.pollSeconds;
     try {
       st.ticks++;
       const result = await collectPlayback(env, account);
       st.written += result.inserted;
-      st.idleStreak = result.fetched === 0 ? st.idleStreak + 1 : 0;
-      delayS = st.idleStreak >= opts.idleAfter ? opts.idlePollSeconds : opts.pollSeconds;
+      const playing = result.fetched > 0;
+      st.idleStreak = playing ? 0 : st.idleStreak + 1;
+      refreshQuiet(account.id, st);
+      const quiet = st.quiet?.has(hourOfWeek(env.TIMEZONE, Date.now())) ?? false;
+      st.cadence = nextCadence(playing, st.idleStreak, quiet, opts);
+      delayS = st.cadence.seconds;
     } catch (e) {
       if (e instanceof TransientError) {
         // Silent by design (§8): the next tick catches up. Back off meanwhile.
@@ -342,6 +425,7 @@ export function startPlaybackTicker(env: Env, opts: PlaybackOptions): void {
   };
 
   const loop = async (): Promise<void> => {
+    looping = true;
     let sleepMs = opts.pollSeconds * 1000;
     try {
       // Querying during an active ban counts against the app and may extend
@@ -403,13 +487,33 @@ export function startPlaybackTicker(env: Env, opts: PlaybackOptions): void {
       } catch (e) {
         console.error("[playback] hourly housekeeping failed:", e);
       }
-      setTimeout(() => void loop(), sleepMs);
+      looping = false;
+      schedule(sleepMs);
     }
   };
 
-  setTimeout(() => void loop(), 20_000);
+  globalThis.__temoinPlayback = {
+    wake(accountId, why) {
+      const st = stateOf(accountId);
+      const now = Date.now();
+      if (now - st.wokenAt < WAKE_MIN_INTERVAL_MS && why !== "a recent play") return;
+      if (now < st.pausedUntil) return; // paused after a fatal error: a wake-up does not override that
+      st.wokenAt = now;
+      st.idleStreak = 0;
+      st.nextAt = now;
+      console.log(`[playback] ${accountId}: woken (${why})`);
+      if (!looping) schedule(0);
+    },
+    cadenceOf(accountId) {
+      const st = states.get(accountId);
+      return st ? { cadence: st.cadence, nextAt: st.nextAt, paused: Date.now() < st.pausedUntil } : null;
+    },
+  };
+
+  schedule(20_000);
   console.log(
     `[playback] ticker active for every connected account — every ${opts.pollSeconds} s while playing, ` +
-      `${opts.idlePollSeconds} s after ${opts.idleAfter} idle polls, samples kept ${opts.retentionDays} d`
+      `then ${opts.idlePollSeconds} s doubling after ${opts.idleAfter} idle polls up to ${opts.idleMaxSeconds} s ` +
+      `(${opts.quietMaxSeconds} s in an account's quiet hours), samples kept ${opts.retentionDays} d`
   );
 }

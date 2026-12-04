@@ -928,6 +928,18 @@ export function eventCountsByAccount(env: Env): Record<string, number> {
   return Object.fromEntries(rows.map((r) => [r.account_id, r.n]));
 }
 
+/**
+ * When an account's plays happened since `sinceIso` (Unix ms), for the
+ * playback cadence's quiet hours (lib/server/playback-cadence.ts). Read once a
+ * day per account, through idx_events_type_ts — a time column, no payload.
+ */
+export function listenTimesSince(env: Env, accountId: string, sinceIso: string): number[] {
+  const rows = env.DB.prepare(
+    `SELECT ts_utc FROM events WHERE account_id = ? AND type = 'listen' AND ts_utc >= ?`
+  ).all(accountId, sinceIso) as { ts_utc: string }[];
+  return rows.map((r) => Date.parse(r.ts_utc)).filter((t) => Number.isFinite(t));
+}
+
 /** Gap counts per account — feeds the sidebar/tabbar badges. */
 export function gapCountsByAccount(env: Env): Record<string, number> {
   const rows = env.DB.prepare(`SELECT account_id, COUNT(*) AS n FROM gaps GROUP BY account_id`).all() as {

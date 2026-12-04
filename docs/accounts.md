@@ -148,8 +148,8 @@ data and enriches everyone for the same price.
    mode): a role or membership change reaches Témoin within that day; the
    lapse is invisible while Sésame's own session is open. Checked end to end
    against a stand-in Sésame with an admin and a friend.
-3. **Every account collected — done 2026-12-04**, except the adaptive
-   playback cadence (`docs/memory/collectors.md`), its own next pull request.
+3. **Every account collected — done 2026-12-04**, with the adaptive playback
+   cadence (`docs/memory/collectors.md`) in its own pull request the same day.
    The scheduler runs each collector as a round over every connected account
    (`collectionAccounts`: all of them, revoked included, since a run retries
    the token and a token that works again un-flags the account), sequentially
