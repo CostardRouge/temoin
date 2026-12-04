@@ -16,7 +16,7 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   "/playback": { title: "Library", sub: "Listening sessions, reconstructed from sampled playback" },
   "/listening": { title: "Library", sub: "What the collected history says about the listening itself" },
   "/system": { title: "System", sub: "What runs the instrument, and what is left to set up" },
-  "/accounts": { title: "System", sub: "Connections, tokens and which one is collected" },
+  "/accounts": { title: "System", sub: "Connections and tokens — every connected account is collected" },
   "/database": { title: "System", sub: "What it weighs, what is filling it, and whether it is backed up" },
 };
 

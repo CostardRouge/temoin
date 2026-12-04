@@ -10,8 +10,8 @@ import { isAdminOnlyPath } from "../lib/auth/admin-paths";
 import { SECTIONS, sectionOf, sectionsFor, subviewsFor } from "../lib/nav";
 
 describe("isAdminOnlyPath", () => {
-  it("covers the instance: server, storage, backups, and the collector's actions", () => {
-    for (const p of ["/system", "/database", "/api/database", "/api/backup", "/api/run", "/api/accounts/activate"]) {
+  it("covers the instance: server, storage and backups", () => {
+    for (const p of ["/system", "/database", "/api/database", "/api/backup"]) {
       assert.equal(isAdminOnlyPath(p), true, p);
     }
   });
@@ -31,6 +31,7 @@ describe("isAdminOnlyPath", () => {
       "/api/export",
       "/api/status",
       "/api/spotify/login",
+      "/api/run", // a person runs their own accounts since step 3
       "/systemic", // a prefix is a path segment, not a string prefix
     ]) {
       assert.equal(isAdminOnlyPath(p), false, p);

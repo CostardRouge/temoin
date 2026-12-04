@@ -33,7 +33,7 @@ const SECTIONS = [
   { label: "System — storage", href: "/database" },
 ];
 
-/** `isAdmin`: a `user` is offered neither the instance's pages nor the run actions (lib/auth/admin-paths.ts). */
+/** `isAdmin`: a `user` is not offered the instance's pages (lib/auth/admin-paths.ts). */
 export default function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -54,7 +54,11 @@ export default function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
     const runCollector = (collector: string) => async () => {
       close();
       setNotice(`running ${collector}…`);
-      const res = await fetch(`/api/run?collector=${collector}`, { method: "POST" });
+      // The account being viewed, as the page's own Run buttons do.
+      const params = new URLSearchParams({ collector });
+      const account = new URLSearchParams(window.location.search).get("account");
+      if (account) params.set("account", account);
+      const res = await fetch(`/api/run?${params}`, { method: "POST" });
       const body = await res.json().catch(() => ({}));
       setNotice(
         res.ok
@@ -66,13 +70,9 @@ export default function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
     };
     return [
       ...sections.map((s) => ({ label: s.label, group: "Go to" as const, run: go(s.href) })),
-      ...(isAdmin
-        ? [
-            { label: "Run played collector", group: "Action" as const, run: runCollector("played") },
-            { label: "Run liked collector", group: "Action" as const, run: runCollector("liked") },
-            { label: "Run artists collector", group: "Action" as const, run: runCollector("artists") },
-          ]
-        : []),
+      { label: "Run played collector", group: "Action", run: runCollector("played") },
+      { label: "Run liked collector", group: "Action", run: runCollector("liked") },
+      { label: "Run artists collector", group: "Action", run: runCollector("artists") },
       {
         label: "Export events as NDJSON",
         group: "Action",
@@ -127,7 +127,7 @@ export default function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
       },
     ];
      
-  }, [router, sections, isAdmin]);
+  }, [router, sections]);
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();

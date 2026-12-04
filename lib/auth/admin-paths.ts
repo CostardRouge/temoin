@@ -5,10 +5,10 @@
  * only bounce.
  *
  * The instance, not a person's history: the server's configuration (System,
- * /system), the database and its storage (/database, /api/database), the
- * backups, which hold every account's refresh token (/api/backup), and the
- * two actions on the collector, which still collects ONE account at a time
- * and so acts for everyone (/api/run, /api/accounts/activate — until step 3).
+ * /system), the database and its storage (/database, /api/database), and the
+ * backups, which hold every account's refresh token (/api/backup). Running a
+ * collector is a person's own act since every account is collected on its own
+ * (docs/accounts.md, step 3): /api/run runs the account the request reads.
  *
  * In token and proxy modes the one operator is admin, so nothing changes there.
  */
@@ -17,8 +17,6 @@ export const ADMIN_ONLY_PATHS = [
   "/database",
   "/api/backup",
   "/api/database",
-  "/api/run",
-  "/api/accounts/activate",
 ] as const;
 
 export function isAdminOnlyPath(pathname: string): boolean {

@@ -20,8 +20,8 @@
  * Each notification kind is throttled through poller_state and reset when the
  * situation recovers, so you get one alert, then one all-clear.
  */
-import { getGlobalState, setGlobalState } from "./db";
-import { Env, nowIso } from "./types";
+import { getState, setState } from "./db";
+import { Env, GLOBAL_SCOPE, nowIso } from "./types";
 
 export type NotifyKind = "auth" | "run-error" | "backup" | "gap" | "process";
 
@@ -73,26 +73,44 @@ export async function notify(env: Env, opts: NotifyOptions): Promise<void> {
 /**
  * Sends at most one notification of this kind per NTFY_THROTTLE_HOURS.
  * Returns whether it actually went out.
+ *
+ * `scope` is whose throttle it is: an account's id for what happens to one
+ * account (a revoked token, a failed run, a gap), the global scope for the
+ * instance (backups, the process). Since every account is collected
+ * (docs/accounts.md, step 3), a shared key would let one friend's revoked
+ * token silence the owner's for six hours — and the owner's recovery would
+ * announce an all-clear for a friend still broken.
  */
-export async function notifyOnce(env: Env, kind: NotifyKind, opts: NotifyOptions): Promise<boolean> {
+export async function notifyOnce(
+  env: Env,
+  kind: NotifyKind,
+  opts: NotifyOptions,
+  scope: string = GLOBAL_SCOPE
+): Promise<boolean> {
   if (!env.NTFY_URL) return false;
-  const last = getGlobalState(env, throttleKey(kind));
+  const last = getState(env, scope, throttleKey(kind));
   const windowMs = env.NTFY_THROTTLE_HOURS * 3_600_000;
   if (last && Date.now() - Date.parse(last) < windowMs) return false;
 
-  setGlobalState(env, throttleKey(kind), nowIso());
+  setState(env, scope, throttleKey(kind), nowIso());
   await notify(env, opts);
   return true;
 }
 
 /**
  * Clears the throttle for a kind and, if an alert had been sent, announces the
- * recovery. Called when a collector goes back to 'ok'.
+ * recovery. Called when a collector goes back to 'ok'. Same `scope` as the
+ * alert it answers.
  */
-export async function notifyRecovered(env: Env, kind: NotifyKind, opts: NotifyOptions): Promise<void> {
+export async function notifyRecovered(
+  env: Env,
+  kind: NotifyKind,
+  opts: NotifyOptions,
+  scope: string = GLOBAL_SCOPE
+): Promise<void> {
   if (!env.NTFY_URL) return;
-  if (!getGlobalState(env, throttleKey(kind))) return; // nothing was ever alerted
-  setGlobalState(env, throttleKey(kind), "");
+  if (!getState(env, scope, throttleKey(kind))) return; // nothing was ever alerted
+  setState(env, scope, throttleKey(kind), "");
   await notify(env, { ...opts, priority: opts.priority ?? "low", tags: opts.tags ?? ["white_check_mark"] });
 }
 

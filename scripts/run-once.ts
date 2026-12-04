@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 /**
- * Single run of a collector, invoked by systemd (see systemd/*.service).
- * The systemd timer decides the cadence, this script only performs one run
- * and exits.
+ * Single round of a collector, invoked by systemd (see systemd/*.service):
+ * the collector runs for every connected account, one after the other
+ * (runRound, lib/server/run-core.ts). The systemd timer decides the cadence,
+ * this script only performs one round and exits.
  *
  * Usage: npm run run:played
  *        npm run run:liked
@@ -11,7 +12,7 @@
 import "dotenv/config";
 import Database from "better-sqlite3";
 import { COLLECTOR_IDS, loadEnvFromProcess, parseCollectorId } from "../lib/server/types";
-import { runCollector } from "../lib/server/run-core";
+import { runRound } from "../lib/server/run-core";
 
 // 'A'/'B' still resolve: a systemd unit installed before the rename keeps
 // working until the units are reinstalled.
@@ -27,13 +28,15 @@ db.pragma("journal_mode = WAL"); // survives an abrupt shutdown (kill -9, power 
 
 const env = loadEnvFromProcess(db);
 
-runCollector(collector, "cron", env)
-  .then((result) => {
-    console.log(`[${new Date().toISOString()}] collector ${collector}:`, result);
+runRound(collector, "cron", env)
+  .then((results) => {
+    console.log(`[${new Date().toISOString()}] collector ${collector}:`, results);
     db.close();
-    // exit(1) on 'error': the systemd service can then be configured with
-    // Restart=on-failure for an immediate retry on top of the timer.
-    process.exit(result.status === "error" ? 1 : 0);
+    // exit(1) when any account's run is an 'error': the systemd service can
+    // then be configured with Restart=on-failure for an immediate retry on top
+    // of the timer. The retry reruns every account; idempotence (I2) makes the
+    // others' second run insert nothing.
+    process.exit(results.some((r) => r.status === "error") ? 1 : 0);
   })
   .catch((e) => {
     console.error("uncaught error:", e);

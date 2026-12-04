@@ -91,7 +91,8 @@ export default async function SystemPage() {
             </header>
             <div className="flex flex-col px-4 py-1">
               {auth.accounts.map((a, i) => {
-                const collected = a.id === auth.active_account_id;
+                // Every account is collected (docs/accounts.md, step 3); a revoked token stops it.
+                const collected = a.status === "ok";
                 const name = a.display_name ?? a.id;
                 return (
                   <div key={a.id} className={`flex items-center gap-3 py-2.5 ${i ? "border-t border-[color:var(--line)]" : ""}`}>
@@ -106,7 +107,7 @@ export default async function SystemPage() {
                     </span>
                     <span className={`flex shrink-0 items-center gap-1.5 text-xs font-semibold ${collected ? "tone-ok" : "text-[color:var(--ink-2)]"}`}>
                       {collected && <span aria-hidden className="voyant ok" />}
-                      {collected ? "collected" : "view only"}
+                      {collected ? "collected" : "stopped"}
                     </span>
                   </div>
                 );

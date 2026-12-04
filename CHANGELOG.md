@@ -24,6 +24,9 @@ major number comes from.
 
 ### Changed
 
+- Every connected Spotify account is now collected, each on its own schedule, instead of one chosen account:
+  a friend's account is collected as well as yours, and one account's revoked token or failed run no longer
+  affects the others. Each person can run their own account's collectors from Now.
 - After this update, signing in through Sésame happens once more on your next visit (usually without a click),
   since the old session did not say who you are.
 - The page shown after signing out, or when a sign-in through Sésame comes back badly, now carries « Sign in with
@@ -39,6 +42,11 @@ major number comes from.
 - Next.js is updated to 16.4.6, which closes seven moderate security advisories in 16.4.3 (cache entries
   leaking or poisoned across visitors, HttpOnly cookies exposed on Edge routes, an SVG check bypassed in image
   optimisation, responses mixed between clients when forwarded).
+
+### Removed
+
+- « Collect this one » on the Accounts page, and `POST /api/accounts/activate`: there is no longer a single
+  collected account to choose.
 
 ## [3.0.0] - 2026-11-29 — Grave
 

@@ -32,22 +32,22 @@ touching a single existing identifier.
 > `events.id` alone is no longer globally unique. The key is the pair
 > `(account_id, id)`.
 
-## Still mono-user
+## Every account collected (since 2026-12-04)
 
-This is *not* a multi-tenant poller. Exactly **one account is active** at a
-time — the one the scheduler collects for, stored in the global state key
-`accounts.active_id`. The others keep their data, their cursors and their
-refresh token, and can be reactivated from the UI **without redoing the OAuth
-flow**.
+Until 2026-12-04 exactly **one account was active** — the one the scheduler
+collected for, `accounts.active_id` — and the others only kept their data and
+token. Since step 3 of "Toward several people" (below) **every connected
+account is collected**, each on its own clocks (`liked`, `artists` and the
+playback ticker judge each account separately), one after the other
+(`runRound`, `lib/server/run-core.ts`). The pointer `accounts.active_id`
+survives only as the default view, and only for someone who may read it
+(`lib/server/access.ts`); `POST /api/accounts/activate` and "Collect this one"
+are gone.
 
-Two distinct notions, which the UI keeps separate:
-
-| | what it means | where |
-|---|---|---|
-| **active account** | the one being *collected* | `accounts.active_id`, `POST /api/accounts/activate` |
-| **viewed account** | the one you are *looking at* | `?account=` on every read endpoint |
-
-Looking is not collecting: browsing a dormant account's events changes nothing.
+What still holds: the **viewed** account (`?account=` on every read endpoint)
+is a choice of what to look at, and looking changes nothing — but there is no
+longer a "dormant" account to look at: a revoked one is the only account not
+collected, and its run retries the token at every round.
 
 ## What stays global
 
@@ -96,7 +96,8 @@ The owner wants Témoin to serve several people, as Sillon already does: the
 owner and up to four friends, each invited through Sésame and allow-listed in
 the Spotify dashboard (Development Mode caps an app at **five users, owner
 included**; Témoin's Spotify app is not Sillon's, so the cap and the quota are
-Témoin's own). "Still mono-user" above describes the code until this ships.
+Témoin's own). Steps 1–3 are built; "Every account collected" above is the
+state since step 3.
 
 **What already holds.** The partitioning is the hard part and it is done:
 every collected table, every cursor and every refresh token is per account,
@@ -138,7 +139,8 @@ data and enriches everyone for the same price.
    server-side (`accounts`, counts, the collected mark, `authStatus(env,
    access)`), so no friend's id reaches a browser. The instance is admin-only
    in the gate (`lib/auth/admin-paths.ts`: `/system`, `/database`,
-   `/api/backup`, `/api/database`, `/api/run`, `/api/accounts/activate` —
+   `/api/backup`, `/api/database` (and, until step 3, `/api/run` and the
+   since-removed `/api/accounts/activate`) —
    403 on the API, a redirect to Now for a page); a `user`'s navigation shows
    "Accounts" in place of System (`sectionsFor`, `subviewsFor` in
    `lib/nav.ts`), no Run buttons, no backup row. Disconnect stays open to an
@@ -146,15 +148,22 @@ data and enriches everyone for the same price.
    mode): a role or membership change reaches Témoin within that day; the
    lapse is invisible while Sésame's own session is open. Checked end to end
    against a stand-in Sésame with an admin and a friend.
-3. **The scheduler collects every enrolled account** (status `ok`),
-   sequentially and spaced, one error per account rather than per tick, the
-   `liked`/`artists` cadences evaluated per account. ntfy's throttle keys
-   (`notify.last.<kind>`) become per account, or one friend's revoked token
-   silences the owner's alert for six hours — unless alerting has moved to the
-   homelab's Grafana by then (`docs/memory/observability.md`), where the
-   metrics carry the account as a label. The "active account"
-   notion (about 25 call sites) gives way to a per-account status. The adaptive
-   playback cadence (`docs/memory/collectors.md`) comes with this step.
+3. **Every account collected — done 2026-12-04**, except the adaptive
+   playback cadence (`docs/memory/collectors.md`), its own next pull request.
+   The scheduler runs each collector as a round over every connected account
+   (`collectionAccounts`: all of them, revoked included, since a run retries
+   the token and a token that works again un-flags the account), sequentially
+   and 3 s apart (the rate limit is the app's), one error per account
+   (`runRound`), `liked` and `artists` judged on each account's own cursor. The
+   playback ticker keeps a state per account (idle streak, next poll, pause
+   after a fatal error, hourly window) and re-reads the accounts every tick.
+   ntfy throttles are per account (`notifyOnce(…, scope)`), the instance's
+   (backups, the process) stay global. `POST /api/run` runs ONE account, the
+   one the request reads, so it left the admin-only list: anyone runs their
+   own. `/api/accounts/activate` and "Collect this one" are removed; the
+   pointer is the default view. `scripts/run-once.ts` runs a round. Open: the
+   home lab's "Témoin stopped collecting" rule still takes the freshest
+   account; it can now become per account.
 4. **Leaving.** CLAUDE.md forbids deleting from `events`; that rule protects
    the owner's irreplaceable history. A friend who leaves must be able to have
    his deleted (Sillon's "Forget my data"): an explicit, loud path scoped to one

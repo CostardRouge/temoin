@@ -26,6 +26,8 @@ import Icon from "./Icon";
 export interface AccountOption {
   id: string;
   display_name: string | null;
+  /** Every connected account is collected (docs/accounts.md, step 3) until Spotify revokes its token. */
+  status: "ok" | "revoked";
 }
 
 export interface AccountMenuInfo {
@@ -65,7 +67,7 @@ function SidebarButtonInner({
 }) {
   const v = useViewing(accounts, activeId);
   const count = eventsByAccount[v.id];
-  const role = !v.account ? "connect one in System" : v.id === activeId ? "collected" : "view only";
+  const role = !v.account ? "connect one in System" : v.account.status === "ok" ? "collected" : "reconnect";
   return (
     <button type="button" onClick={open} aria-haspopup="dialog" aria-label={`Account and settings — viewing ${v.name}`} className="account-button">
       <span aria-hidden className="avatar">
@@ -170,8 +172,8 @@ function DialogInner({
 
   const close = () => ref.current?.close();
 
-  // Looking is not collecting (PRODUCT.md): this only changes ?account=, the
-  // scope every read endpoint accepts; the collected account is untouched.
+  // This only changes ?account=, the scope every read endpoint accepts;
+  // collection follows every account regardless (docs/accounts.md, step 3).
   function view(id: string) {
     const params = new URLSearchParams(searchParams);
     params.delete("offset");
@@ -229,8 +231,8 @@ function DialogInner({
                     {initial(name)}
                   </span>
                   <span className="min-w-0 truncate">{name}</span>
-                  <span className={"menu-meta " + (a.id === activeId ? "ok" : "")}>
-                    {a.id === activeId ? "collected" : "view only"}
+                  <span className={"menu-meta " + (a.status === "ok" ? "ok" : "warn")}>
+                    {a.status === "ok" ? "collected" : "reconnect"}
                     {eventsByAccount[a.id] ? ` · ${eventsByAccount[a.id].toLocaleString()}` : ""}
                   </span>
                   {on && <Icon name="check" className="h-4 w-4 shrink-0" />}
@@ -241,7 +243,7 @@ function DialogInner({
         )}
         {accounts.length > 1 && (
           <p className="px-3 pb-1 text-xs leading-snug text-[color:var(--ink-2)]">
-            Looking is not collecting: this changes what the pages show, never which account is polled.
+            Every account is collected; this only changes which one the pages show.
           </p>
         )}
 

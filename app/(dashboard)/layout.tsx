@@ -27,7 +27,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const access = await pageAccess(env);
   if (!access) notFound();
   const isAdmin = isAdminAccess(access);
-  const accounts = access.accounts.map((a) => ({ id: a.id, display_name: a.display_name }));
+  const accounts = access.accounts.map((a) => ({ id: a.id, display_name: a.display_name, status: a.status }));
   const active = getActiveAccountId(env);
   const activeAccountId = active !== null && canRead(access, active) ? active : null;
   const eventsByAccount = onlyReadable(access, eventCountsByAccount(env));

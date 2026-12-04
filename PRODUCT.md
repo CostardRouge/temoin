@@ -57,9 +57,11 @@ Three words: **instrument, honest, quiet**.
 
 1. **Freshness before features.** The health of collection is the first thing
    on screen and is never more than one glance away, on any viewport.
-2. **Looking is not collecting.** The account being *viewed* and the account
-   being *collected* are different things; the UI states which is which
-   everywhere they can be confused.
+2. **Looking is not collecting.** Every connected account is collected, each
+   on its own (since 2026-12-04); the account being *viewed* is only a choice
+   of what to look at, and each person views only their own. Where an
+   account is not collected — a revoked token — the UI says so on that
+   account.
 3. **Honest about what is inferred.** Completion ratios are sampled, gaps are
    declared, backfills are partial. Where a number is approximate, the
    interface says so instead of implying precision.

@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { pageAccess } from "@/lib/auth/viewer";
-import { isAdmin, onlyReadable } from "@/lib/server/access";
+import { onlyReadable } from "@/lib/server/access";
 import { getEnv } from "@/lib/server/runtime";
 import { eventCountsByAccount } from "@/lib/server/db";
 import { authStatus } from "@/lib/server/spotify/auth";
@@ -51,7 +51,6 @@ export default async function AccountsPage() {
             </thead>
             <tbody>
               {auth.accounts.map((a) => {
-                const isActive = a.id === auth.active_account_id;
                 const bad = a.status !== "ok";
                 return (
                   <tr key={a.id} className="border-t border-[color:var(--line)]">
@@ -71,7 +70,7 @@ export default async function AccountsPage() {
                         <span aria-hidden className={`dot ${bad ? "bad" : "ok"}`} />
                         {a.status}
                       </span>
-                      {isActive && <span className="block text-xs text-[color:var(--ink-2)]">collected</span>}
+                      <span className="block text-xs text-[color:var(--ink-2)]">{bad ? "collection stopped" : "collected"}</span>
                     </td>
                     <td data-label="Scope" className="px-3 py-2">
                       {a.scope_state === "ok" && <StatusPill tone="ok">ok</StatusPill>}
@@ -81,7 +80,7 @@ export default async function AccountsPage() {
                       {a.scope_state === "unknown" && <StatusPill tone="neutral">unknown</StatusPill>}
                     </td>
                     <td className="px-3 py-2">
-                      <AccountActions id={a.id} isActive={isActive} canCollect={isAdmin(access)} />
+                      <AccountActions id={a.id} />
                     </td>
                   </tr>
                 );
@@ -107,8 +106,8 @@ export default async function AccountsPage() {
 
       <p className="mt-3 text-sm text-[color:var(--ink-2)]">
         Each connected account owns its data, its cursors and its token, so connecting another one never overwrites
-        the previous. Exactly one account is <em>collected</em> at a time; the selector in the sidebar only changes
-        what you are <em>looking at</em>.
+        the previous. Every connected account is <em>collected</em>, each on its own; the selector in the sidebar
+        only changes which one you are <em>looking at</em>.
       </p>
     </div>
   );
