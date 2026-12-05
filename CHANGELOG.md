@@ -12,6 +12,10 @@ major number comes from.
 
 ### Added
 
+- An **Admin** page for the instance's administrator (System → Admin, `/admin`): how many Spotify accounts are
+  connected against the five Spotify allows, which are collected and which need reconnecting, each account's
+  last collections, failures, gaps and playback cadence, and Spotify's answers day by day with the rate-limit
+  refusals. Never what anyone listens to.
 - A page **Your data**, from the account menu: what Témoin keeps for each of your accounts, who can see it,
   a download of your history, and erasing an account with everything collected for it — for good, after
   typing its id. Backups already taken keep a copy until they rotate, and the page says so.
