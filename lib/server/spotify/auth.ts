@@ -12,6 +12,7 @@ import {
   upsertAccount,
 } from "../db";
 import { type Access, canRead } from "../access";
+import { isForgetting } from "../forget";
 import { type Connector, connectDecision } from "../ownership";
 import { Account, AuthError, Env, PublicAccount, TransientError } from "../types";
 
@@ -23,6 +24,14 @@ export class OwnershipError extends Error {
   constructor(msg: string) {
     super(msg);
     this.name = "OwnershipError";
+  }
+}
+
+/** The account is being erased (lib/server/forget.ts): nothing was written; reconnect once it is done. */
+export class ForgettingError extends Error {
+  constructor(msg: string) {
+    super(msg);
+    this.name = "ForgettingError";
   }
 }
 
@@ -249,6 +258,11 @@ export async function exchangeCode(env: Env, code: string, connector: Connector)
   }
 
   const profile = await fetchProfile(json.access_token);
+  // An account being erased cannot come back mid-way: its new rows would be
+  // swept with the old ones (lib/server/forget.ts). Reconnect once it is done.
+  if (isForgetting(env, profile.id)) {
+    throw new ForgettingError(`Spotify account ${profile.id} is being forgotten; reconnect once that is done`);
+  }
   if (connectDecision(accountOwner(env, profile.id), connector) !== "ok") {
     throw new OwnershipError(`Spotify account ${profile.id} belongs to another person of this instance`);
   }

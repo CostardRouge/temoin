@@ -176,7 +176,11 @@ export default async function OverviewPage({
           </p>
         </div>
       )}
-      {auth_error === "owned_by_another" ? (
+      {auth_error === "being_forgotten" ? (
+        <div role="alert" className="alert bad">
+          <p>That Spotify account is still being erased. Nothing was changed: connect it again in a minute.</p>
+        </div>
+      ) : auth_error === "owned_by_another" ? (
         <div role="alert" className="alert bad">
           <p>
             That Spotify account belongs to another person of this instance. Nothing was changed: only they can

@@ -25,7 +25,9 @@ describe("isAdminOnlyPath", () => {
       "/playback",
       "/listening",
       "/accounts",
+      "/your-data",
       "/api/accounts",
+      "/api/accounts/forget",
       "/api/accounts/disconnect",
       "/api/events",
       "/api/export",
@@ -47,7 +49,7 @@ describe("isAdminOnlyPath", () => {
 describe("navigation by role", () => {
   it("offers an admin the five places unchanged", () => {
     assert.deepEqual(sectionsFor(true), SECTIONS);
-    assert.deepEqual(subviewsFor("system", true)?.map((v) => v.href), ["/system", "/accounts", "/database"]);
+    assert.deepEqual(subviewsFor("system", true)?.map((v) => v.href), ["/system", "/accounts", "/database", "/your-data"]);
   });
 
   it("offers a user their Accounts page in place of System, and no admin-only link", () => {
@@ -58,7 +60,8 @@ describe("navigation by role", () => {
       assert.equal(isAdminOnlyPath(s.href), false, `${s.id} links ${s.href}`);
     }
     assert.equal(sectionOf("/accounts", false)?.label, "Accounts");
-    assert.equal(subviewsFor("system", false), undefined, "one view left needs no row");
+    assert.equal(sectionOf("/your-data", false)?.label, "Accounts");
+    assert.deepEqual(subviewsFor("system", false)?.map((v) => v.href), ["/accounts", "/your-data"], "their accounts and their data");
     assert.deepEqual(subviewsFor("library", false)?.map((v) => v.href), ["/events", "/playback", "/listening"]);
   });
 });

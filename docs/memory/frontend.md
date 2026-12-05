@@ -67,3 +67,7 @@ Weekday and month bars sit within a few percent of each other, so the shape says
 ## The navigation follows the role (2026-12-04)
 
 A `user` (Sésame, `docs/accounts.md` step 2) is offered the same five places, with **Accounts** (their own Spotify accounts, `/accounts`) in place of System, no Run buttons, no backup row in the account menu, no admin-only entry in the ⌘K palette (jump key 0 goes to Accounts). One rule feeds all of it: `ADMIN_ONLY_PATHS` (`lib/auth/admin-paths.ts`), read by `sectionsFor`/`subviewsFor` (`lib/nav.ts`) and by the gate. **How to apply**: a new admin-only page goes in that list, never hidden by a check in one component — `tests/admin-paths.test.ts` fails if a user's section links or owns an admin-only route.
+
+## A route folder named `data` is silently ignored by git (2026-12-05)
+
+**Trap**: `.gitignore` excludes `data/` anywhere (it protects the SQLite database, CLAUDE.md rule 1), so `app/(dashboard)/data/page.tsx` was built and served locally but never staged — the page would have vanished from the commit and the image. "Your data" lives at `/your-data` for that reason. **How to apply**: never name a route, component or test folder `data`, `backups` or `site`; `git status` showing nothing for a new folder is the symptom. Do not weaken the ignore rule.

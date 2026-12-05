@@ -107,7 +107,8 @@ export default async function AccountsPage() {
       <p className="mt-3 text-sm text-[color:var(--ink-2)]">
         Each connected account owns its data, its cursors and its token, so connecting another one never overwrites
         the previous. Every connected account is <em>collected</em>, each on its own; the selector in the sidebar
-        only changes which one you are <em>looking at</em>.
+        only changes which one you are <em>looking at</em>. Disconnecting keeps what was collected; to take it with
+        you or erase it, see <a href="/your-data" className="underline">Your data</a>.
       </p>
     </div>
   );

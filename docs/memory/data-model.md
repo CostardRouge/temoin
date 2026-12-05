@@ -47,3 +47,8 @@ The `.db` snapshot contains the Spotify **refresh token in clear** and is theref
 ## `accounts.owner_sub`: whose account it is (2026-12-02)
 
 Migration `0010` adds the Sésame subject of whoever connected each account; NULL means the instance operator's (every account from before, and every account of a token or proxy instance). It belongs to `accounts` only — collected tables stay partitioned by `account_id` alone, and ownership is resolved through the account. **How to apply**: never serve it (`PublicAccount` omits it with the refresh token); write it only through `upsertAccount` after `connectDecision`, and `claimUnownedAccounts` — `docs/accounts.md`, step 1.
+
+## Erasing one account is the one deletion of history (2026-12-05)
+
+`lib/server/forget.ts` deletes everything partitioned by one `account_id` at its owner's typed request (`docs/accounts.md`, step 4; CLAUDE.md). **Traps it handles**: a disconnect also removes the `accounts` row but keeps the data, so a global `forget.pending.<id>` marker is what says "erase"; the deletion runs on the serving event loop, so it goes in 2,000-row batches with a yield between (the `/api/export` lesson); deleted rows stay readable in free pages and in the WAL unless `secure_delete` is on and the WAL is truncated — both done. **How to apply**: a new table with `account_id` joins `FORGET_TABLES` (the test enforces it); nothing automatic ever calls `requestForget`.
+

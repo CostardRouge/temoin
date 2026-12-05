@@ -12,6 +12,9 @@ major number comes from.
 
 ### Added
 
+- A page **Your data**, from the account menu: what Témoin keeps for each of your accounts, who can see it,
+  a download of your history, and erasing an account with everything collected for it — for good, after
+  typing its id. Backups already taken keep a copy until they rotate, and the page says so.
 - With Sésame, Témoin now knows who is signed in and their role there (`admin` or `user`), and each connected
   Spotify account records who connected it: the groundwork for several people sharing one instance. Declare the
   two roles on the app `temoin` in Sésame and give yourself `admin`; your existing accounts become yours at your

@@ -164,13 +164,21 @@ data and enriches everyone for the same price.
    pointer is the default view. `scripts/run-once.ts` runs a round. Open: the
    home lab's "Témoin stopped collecting" rule still takes the freshest
    account; it can now become per account.
-4. **Leaving.** CLAUDE.md forbids deleting from `events`; that rule protects
-   the owner's irreplaceable history. A friend who leaves must be able to have
-   his deleted (Sillon's "Forget my data"): an explicit, loud path scoped to one
-   `account_id`, plus his own NDJSON export beforehand. Backups keep the data
-   until they rotate, and the notice says so. CLAUDE.md is amended in the same
-   pull request. A short "Your data" page (what is kept, who sees what, export,
-   deletion) and the showcase's description follow.
+4. **Leaving — done 2026-12-05.** "Your data" (`/your-data`, linked from the
+   account menu, the palette and Accounts) says what is kept per account (the
+   live row counts), who sees what (you; the admin sees health, never
+   listening; whoever runs the machine can read the file), offers the NDJSON
+   export of each account, and erases one: `POST /api/accounts/forget`, the
+   id typed back as confirmation, for someone who may read it. Erasure
+   (`lib/server/forget.ts`): the `accounts` row and a global marker go in one
+   transaction (collection stops), then bounded batches of 2,000 rows by rowid
+   from every table carrying `account_id` — `tests/forget.test.ts` fails if a
+   new one is missing from `FORGET_TABLES` — with `secure_delete` on, then
+   the marker goes and the WAL is truncated; the scheduler resumes an
+   interrupted erasure at boot and hourly; reconnecting the account meanwhile
+   is refused. Backups already taken keep a copy until they rotate, and the
+   page says so (on the owner's instance the home lab's restic keeps monthly
+   snapshots for a year). CLAUDE.md names this as the one sanctioned deletion.
 5. **The administration page**: per account, collection health, Spotify calls
    by code, 429 cooldowns, last activity — from what the database already
    holds. Not what Spotify's dashboard already shows (users, request volume).
