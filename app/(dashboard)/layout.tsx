@@ -14,6 +14,7 @@ import Topbar from "@/components/Topbar";
 import Alerts from "@/components/Alerts";
 import AccountDialog from "@/components/AccountMenu";
 import { systemChecks } from "@/lib/server/system";
+import { wakePlayback } from "@/lib/server/scheduler";
 
 // Every page under this layout reads live SQLite state (and requires the
 // session the proxy already enforces) — never prerender it statically.
@@ -27,6 +28,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const access = await pageAccess(env);
   if (!access) notFound();
   const isAdmin = isAdminAccess(access);
+  // A visit is a weak sign of listening, the owner's idea: it wakes this
+  // person's playback, at most once per 10 minutes per account (scheduler.ts).
+  for (const a of access.accounts) wakePlayback(a.id, "app visit");
   const accounts = access.accounts.map((a) => ({ id: a.id, display_name: a.display_name, status: a.status }));
   const active = getActiveAccountId(env);
   const activeAccountId = active !== null && canRead(access, active) ? active : null;

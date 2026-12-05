@@ -3,7 +3,12 @@ import { pageScope } from "@/lib/auth/viewer";
 import { NO_ACCOUNT, canRead } from "@/lib/server/access";
 import { getEnv } from "@/lib/server/runtime";
 import { healthSnapshot, statsSnapshot } from "@/lib/server/db";
-import { schedulerEnabled, schedulerOptionsFromProcess } from "@/lib/server/scheduler";
+import {
+  playbackCadence,
+  playbackOptionsFromProcess,
+  schedulerEnabled,
+  schedulerOptionsFromProcess,
+} from "@/lib/server/scheduler";
 import { authStatus } from "@/lib/server/spotify/auth";
 import { getRateLimit } from "@/lib/server/spotify/api";
 import { pollsToday, traceDays } from "@/lib/server/trace";
@@ -71,6 +76,17 @@ function HourAxis() {
  * The verdict comes from lib/verdict.ts, the same tree the top bar uses on
  * every other page, so the two can never disagree.
  */
+/** "every 4 min · idle, backing off" — the cadence the ticker chose, or its rule when it has not polled yet. */
+function playbackLine(
+  live: ReturnType<typeof playbackCadence>,
+  o: { pollSeconds: number; idleMaxSeconds: number }
+): string {
+  const every = (s: number) => (s < 120 ? `every ${s} s` : `every ${Math.round(s / 60)} min`);
+  if (live?.paused) return "paused after an error";
+  if (!live || !live.cadence) return `${every(o.pollSeconds)} while playing, slower when idle`;
+  return `${every(live.cadence.seconds)} · ${live.cadence.reason}`;
+}
+
 export default async function OverviewPage({
   searchParams,
 }: {
@@ -86,11 +102,14 @@ export default async function OverviewPage({
   const health = healthSnapshot(env, scope);
   const stats = statsSnapshot(env, scope);
   const sched = schedulerEnabled() ? schedulerOptionsFromProcess() : null;
+  const pb = playbackOptionsFromProcess();
   const auth = authStatus(env, access);
   const rate = getRateLimit(env);
   const tz = env.TIMEZONE;
 
-  const active = auth.accounts.find((a) => a.id === auth.active_account_id);
+  // The account on screen: every account is collected (docs/accounts.md, step 3),
+  // so the verdict speaks of the one being viewed, not of an "active" pointer.
+  const active = auth.accounts.find((a) => a.id === scope);
   const v = verdict(
     {
       playedLastSuccess: health.collector_played_last_success,
@@ -113,7 +132,17 @@ export default async function OverviewPage({
     { id: "played", iso: health.collector_played_last_success, cadence: sched ? `every ${sched.playedEveryMinutes} min` : "systemd timer", tone: freshness(health.collector_played_last_success, expPlayed) },
     { id: "liked", iso: health.collector_liked_last_success, cadence: sched ? `every ${sched.likedEveryHours} h` : "systemd timer", tone: freshness(health.collector_liked_last_success, expLiked) },
     ...(health.playback.enabled
-      ? [{ id: "playback", iso: health.playback.last_success, cadence: "every 15 s while playing", tone: freshness(health.playback.last_success, 15 * 60_000) }]
+      ? [
+          {
+            id: "playback",
+            iso: health.playback.last_success,
+            // The live cadence, and why (lib/server/playback-cadence.ts): honest
+            // about a poll that is slow on purpose. Fresh within 1.5 × the
+            // slowest it is allowed to be, the quiet-hour ceiling.
+            cadence: playbackLine(playbackCadence(scope), pb),
+            tone: freshness(health.playback.last_success, pb.quietMaxSeconds * 1500),
+          },
+        ]
       : []),
   ];
 
@@ -225,6 +254,7 @@ export default async function OverviewPage({
                     <span className="whitespace-nowrap font-[family-name:var(--mono)] text-xs text-[color:var(--ink-2)]">
                       {c.iso ? relativeFromNow(c.iso) : "never"} · <span className={`tone-${c.tone === "none" ? "warn" : c.tone}`}>{FRESH_WORD[c.tone ?? "none"]}</span>
                     </span>
+                    <span className="font-[family-name:var(--mono)] text-xs text-[color:var(--ink-3)]">{c.cadence}</span>
                   </div>
                   {canRun && <RunNowButton collector={c.id} />}
                 </div>

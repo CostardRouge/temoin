@@ -23,6 +23,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { statSync } from "node:fs";
 import { getGlobalState, getState } from "./db";
+import { playbackCadence } from "./scheduler";
 import { getRateLimit } from "./spotify/api";
 import { COLLECTOR_IDS, Env, GLOBAL_SCOPE } from "./types";
 
@@ -191,6 +192,24 @@ export function collectMetrics(env: Env, opts: CollectOptions): Metric[] {
       samples: gaps.map((g) => ({ labels: { account: accountLabel(g.account_id) }, value: g.n })),
     },
   ];
+
+  // The playback ticker's chosen interval per account (playback-cadence.ts):
+  // present only while the ticker runs in this process and has polled it.
+  const cadence: Sample[] = [];
+  for (const a of accounts) {
+    const live = playbackCadence(a.id);
+    if (live?.cadence) {
+      cadence.push({ labels: { account: accountLabel(a.id), reason: live.cadence.reason }, value: live.cadence.seconds });
+    }
+  }
+  if (cadence.length > 0) {
+    metrics.push({
+      name: "temoin_playback_poll_interval_seconds",
+      help: "Seconds until the playback ticker polls this account again, and why (playing, just idle, idle backing off, quiet hour).",
+      type: "gauge",
+      samples: cadence,
+    });
+  }
 
   if (backupAt !== null) {
     metrics.push({

@@ -292,8 +292,23 @@ backfill. Two caveats it reports rather than hides:
 ## Playback collector (opt-in)
 
 Off by default. `PLAYBACK_ENABLED=1` turns on a third collector that polls
-`GET /me/player` — adaptively, every 15 s while something plays and every 60 s
-once idle.
+`GET /me/player` for every connected account, each at its own adaptive cadence
+(`lib/server/playback-cadence.ts`):
+
+- every 30 s while something plays (`PLAYBACK_POLL_SECONDS`), and for the first
+  four idle polls (`PLAYBACK_IDLE_AFTER`);
+- then every 60 s (`PLAYBACK_IDLE_POLL_SECONDS`), doubling at each idle poll up
+  to 5 min (`PLAYBACK_IDLE_MAX_SECONDS`);
+- up to 30 min (`PLAYBACK_QUIET_MAX_SECONDS`) in an account's **quiet hours**:
+  the hours of the week that carried no play in its last eight weeks of
+  history (none until two weeks of history exist);
+- polled at once and fast again when a `played` run finds a play in the last
+  20 minutes, or when its owner opens Témoin (at most once per 10 minutes).
+
+The Now page shows the cadence chosen and why; `/api/metrics` carries it as
+`temoin_playback_poll_interval_seconds`. A late wake-up loses only the device
+and completion detail of a session's first minutes: `played` still collects
+every play.
 
 It **complements** `played`, it does not replace it. `played` remains the
 authoritative history: it reads Spotify's 50-track buffer and therefore
@@ -307,7 +322,7 @@ Two things to know about the data:
 
 - *"Played in full"* is not a field Spotify exposes — it is inferred by
   sampling `progress_ms`, so it is an estimate accurate to about one polling
-  interval. Seeking makes progress non-monotonic, so completion is computed
+  interval — 30 s by default. Seeking makes progress non-monotonic, so completion is computed
   from the **furthest point reached**, never the last value read. A return to
   ~0 counts as a replay only when the previous maximum had reached the end, so
   a rewind does not fabricate a second listen.
