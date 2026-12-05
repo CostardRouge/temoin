@@ -31,6 +31,7 @@ const SECTIONS = [
   { label: "System", href: "/system" },
   { label: "System — accounts", href: "/accounts" },
   { label: "System — storage", href: "/database" },
+  { label: "Your data — export or erase", href: "/your-data" },
 ];
 
 /** `isAdmin`: a `user` is not offered the instance's pages (lib/auth/admin-paths.ts). */

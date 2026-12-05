@@ -37,7 +37,7 @@ export const SECTIONS: Section[] = [
   { id: "trace", label: "Trace", href: "/trace", icon: "trace", group: "Watch", routes: ["/trace"] },
   { id: "journal", label: "Journal", href: "/journal", icon: "journal", group: "Watch", routes: ["/journal", "/runs", "/gaps", "/stats"] },
   { id: "library", label: "Library", href: "/events", icon: "events", group: "History", routes: ["/events", "/playback", "/listening"] },
-  { id: "system", label: "System", href: "/system", icon: "system", group: "Instrument", routes: ["/system", "/accounts", "/database"] },
+  { id: "system", label: "System", href: "/system", icon: "system", group: "Instrument", routes: ["/system", "/accounts", "/database", "/your-data"] },
 ];
 
 export const GROUPS: Section["group"][] = ["Watch", "History", "Instrument"];
@@ -54,7 +54,7 @@ const ACCOUNTS_ONLY: Section = {
   href: "/accounts",
   icon: "accounts",
   group: "Instrument",
-  routes: ["/accounts"],
+  routes: ["/accounts", "/your-data"],
 };
 
 /** The sections this person is offered: the five for an admin, Accounts for System otherwise. */
@@ -78,6 +78,7 @@ export const SUBVIEWS: Partial<Record<SectionId, { href: string; label: string }
     { href: "/system", label: "Server" },
     { href: "/accounts", label: "Accounts" },
     { href: "/database", label: "Storage" },
+    { href: "/your-data", label: "Your data" },
   ],
 };
 

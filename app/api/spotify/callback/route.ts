@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { ownerSubFor, readSession } from "@/lib/auth/session";
 import { getEnv } from "@/lib/server/runtime";
-import { appBaseUrl, exchangeCode, OwnershipError } from "@/lib/server/spotify/auth";
+import { appBaseUrl, exchangeCode, ForgettingError, OwnershipError } from "@/lib/server/spotify/auth";
 
 const STATE_COOKIE = "sp_state";
 
@@ -43,6 +43,11 @@ export async function GET(req: NextRequest) {
     res.cookies.set(clearState);
     return res;
   } catch (e) {
+    if (e instanceof ForgettingError) {
+      const res = NextResponse.redirect(`${base}/?auth_error=being_forgotten`);
+      res.cookies.set(clearState);
+      return res;
+    }
     if (e instanceof OwnershipError) {
       console.warn(`[auth] ${e.message}: connection refused, nothing written`);
       const res = NextResponse.redirect(`${base}/?auth_error=owned_by_another`);

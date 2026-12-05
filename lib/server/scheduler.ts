@@ -11,6 +11,7 @@ import {
   setGlobalState,
 } from "./db";
 import { notifyOnce, notifyRecovered } from "./notify";
+import { resumePendingForgets } from "./forget";
 import { runRound } from "./run-core";
 import { type Cadence, type CadenceOptions, hourOfWeek, nextCadence, PROFILE_WEEKS, quietHours } from "./playback-cadence";
 import { getRateLimit } from "./spotify/api";
@@ -181,6 +182,11 @@ export function startScheduler(env: Env, opts: SchedulerOptions): void {
   // same boot rather than a day later.
   setTimeout(() => void tick("artists", artistsDue), 240_000);
   setInterval(() => void tick("artists", artistsDue), 3_600_000);
+
+  // An erasure a restart interrupted (lib/server/forget.ts) finishes here:
+  // shortly after boot, then every hour. Bounded batches, never throws.
+  setTimeout(() => void resumePendingForgets(env), 30_000);
+  setInterval(() => void resumePendingForgets(env), 3_600_000);
 
   if (env.BACKUP_ENABLED) {
     setTimeout(() => void backupTick(), 120_000);

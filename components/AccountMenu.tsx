@@ -272,6 +272,11 @@ function DialogInner({
           Keyboard shortcuts
           <span className="menu-meta">?</span>
         </button>
+        <Link href="/your-data" onClick={close} className="menu-row">
+          <Icon name="info" className="h-4 w-4" />
+          Your data
+          <span className="menu-meta">export, erase</span>
+        </Link>
         {info.isAdmin ? (
           <Link href="/system" onClick={close} className="menu-row">
             <Icon name="system" className="h-4 w-4" />
