@@ -13,6 +13,7 @@
  * In token and proxy modes the one operator is admin, so nothing changes there.
  */
 export const ADMIN_ONLY_PATHS = [
+  "/admin", // every account's collection health (docs/accounts.md, step 5)
   "/system",
   "/database",
   "/api/backup",

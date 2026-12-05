@@ -179,9 +179,16 @@ data and enriches everyone for the same price.
    is refused. Backups already taken keep a copy until they rotate, and the
    page says so (on the owner's instance the home lab's restic keeps monthly
    snapshots for a year). CLAUDE.md names this as the one sanctioned deletion.
-5. **The administration page**: per account, collection health, Spotify calls
-   by code, 429 cooldowns, last activity — from what the database already
-   holds. Not what Spotify's dashboard already shows (users, request volume).
+5. **The administration page — done 2026-12-05.** `/admin` (admin only, in
+   the gate and in the page; linked from System's views and the palette):
+   how many Spotify accounts against the five Development Mode allows, how
+   many are collected or revoked, Spotify's answers per UTC day over 14 days
+   (the 429s and failures Spotify's own dashboard does not show), and per
+   account its token, scopes, each collector's last success and last run,
+   runs over 24 h, declared gaps and playback cadence
+   (`lib/server/admin.ts`). Never a title, an artist, a play count or an
+   item count: `tests/admin.test.ts` fails if one reaches the overview, since
+   "Your data" promises every person the admin sees health only.
 
 **The admin sees collection health, never friends' listening** (the owner,
 2026-11-30: « ça serait trop confidentiel »). The `admin` role opens the

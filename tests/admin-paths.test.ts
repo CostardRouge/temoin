@@ -11,7 +11,7 @@ import { SECTIONS, sectionOf, sectionsFor, subviewsFor } from "../lib/nav";
 
 describe("isAdminOnlyPath", () => {
   it("covers the instance: server, storage and backups", () => {
-    for (const p of ["/system", "/database", "/api/database", "/api/backup"]) {
+    for (const p of ["/admin", "/system", "/database", "/api/database", "/api/backup"]) {
       assert.equal(isAdminOnlyPath(p), true, p);
     }
   });
@@ -49,7 +49,7 @@ describe("isAdminOnlyPath", () => {
 describe("navigation by role", () => {
   it("offers an admin the five places unchanged", () => {
     assert.deepEqual(sectionsFor(true), SECTIONS);
-    assert.deepEqual(subviewsFor("system", true)?.map((v) => v.href), ["/system", "/accounts", "/database", "/your-data"]);
+    assert.deepEqual(subviewsFor("system", true)?.map((v) => v.href), ["/system", "/accounts", "/database", "/admin", "/your-data"]);
   });
 
   it("offers a user their Accounts page in place of System, and no admin-only link", () => {
