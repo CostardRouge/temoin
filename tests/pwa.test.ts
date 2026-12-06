@@ -48,7 +48,7 @@ describe("installed app", () => {
       assert.equal(gated(path), false, `${path} is served without a session`);
       assert.ok(existsSync(join(PUBLIC, path)), `${path} is a static file in public/`);
     }
-    for (const path of ["/", "/library/plays", "/events", "/gaps", "/api/status", "/api/export"]) {
+    for (const path of ["/", "/library/plays", "/system/server", "/events", "/gaps", "/api/status", "/api/export"]) {
       assert.equal(gated(path), true, `${path} stays behind the gate`);
     }
   });

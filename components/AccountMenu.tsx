@@ -209,7 +209,7 @@ function DialogInner({
           </button>
         </div>
         {accounts.length === 0 ? (
-          <Link href="/accounts" onClick={close} className="menu-row">
+          <Link href="/system/accounts" onClick={close} className="menu-row">
             <Icon name="accounts" className="h-4 w-4" />
             Connect a Spotify account
           </Link>
@@ -272,13 +272,13 @@ function DialogInner({
           Keyboard shortcuts
           <span className="menu-meta">?</span>
         </button>
-        <Link href="/your-data" onClick={close} className="menu-row">
+        <Link href="/system/your-data" onClick={close} className="menu-row">
           <Icon name="info" className="h-4 w-4" />
           Your data
           <span className="menu-meta">export, erase</span>
         </Link>
         {info.isAdmin ? (
-          <Link href="/system" onClick={close} className="menu-row">
+          <Link href="/system/server" onClick={close} className="menu-row">
             <Icon name="system" className="h-4 w-4" />
             System
             <span className={"menu-meta " + (info.toCheck ? "warn" : "")}>
@@ -286,7 +286,7 @@ function DialogInner({
             </span>
           </Link>
         ) : (
-          <Link href="/accounts" onClick={close} className="menu-row">
+          <Link href="/system/accounts" onClick={close} className="menu-row">
             <Icon name="accounts" className="h-4 w-4" />
             Your Spotify accounts
           </Link>

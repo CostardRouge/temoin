@@ -11,7 +11,7 @@ import { SECTIONS, sectionOf, sectionsFor, subviewsFor } from "../lib/nav";
 
 describe("isAdminOnlyPath", () => {
   it("covers the instance: server, storage and backups", () => {
-    for (const p of ["/admin", "/system", "/database", "/api/database", "/api/backup"]) {
+    for (const p of ["/system/server", "/system/storage", "/system/admin", "/admin", "/database", "/api/database", "/api/backup"]) {
       assert.equal(isAdminOnlyPath(p), true, p);
     }
   });
@@ -24,6 +24,9 @@ describe("isAdminOnlyPath", () => {
       "/library/trends",
       "/library/plays",
       "/library/sessions",
+      "/system", // the landing: it routes a user to their Accounts
+      "/system/accounts",
+      "/system/your-data",
       "/accounts",
       "/your-data",
       "/api/accounts",
@@ -49,7 +52,7 @@ describe("isAdminOnlyPath", () => {
 describe("navigation by role", () => {
   it("offers an admin the five places unchanged", () => {
     assert.deepEqual(sectionsFor(true), SECTIONS);
-    assert.deepEqual(subviewsFor("system", true)?.map((v) => v.href), ["/system", "/accounts", "/database", "/admin", "/your-data"]);
+    assert.deepEqual(subviewsFor("system", true)?.map((v) => v.href), ["/system/server", "/system/accounts", "/system/storage", "/system/admin", "/system/your-data"]);
   });
 
   it("offers a user their Accounts page in place of System, and no admin-only link", () => {
@@ -59,9 +62,9 @@ describe("navigation by role", () => {
       for (const r of s.routes) assert.equal(isAdminOnlyPath(r), false, `${s.id} owns ${r}`);
       assert.equal(isAdminOnlyPath(s.href), false, `${s.id} links ${s.href}`);
     }
-    assert.equal(sectionOf("/accounts", false)?.label, "Accounts");
-    assert.equal(sectionOf("/your-data", false)?.label, "Accounts");
-    assert.deepEqual(subviewsFor("system", false)?.map((v) => v.href), ["/accounts", "/your-data"], "their accounts and their data");
+    assert.equal(sectionOf("/system/accounts", false)?.label, "Accounts");
+    assert.equal(sectionOf("/system/your-data", false)?.label, "Accounts");
+    assert.deepEqual(subviewsFor("system", false)?.map((v) => v.href), ["/system/accounts", "/system/your-data"], "their accounts and their data");
     assert.deepEqual(subviewsFor("library", false)?.map((v) => v.href), ["/library/trends", "/library/plays", "/library/sessions"]);
   });
 });

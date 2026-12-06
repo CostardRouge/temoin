@@ -20,7 +20,8 @@ interface Command {
 // The five places and their views (lib/nav.ts), in sidebar order. Since
 // 2026-11-27 Runs, Gaps and Stats are one Journal, Database is Storage under
 // System, and Events/Playback/Listening are Library's Plays/Sessions/Trends —
-// at /library/plays, /library/sessions and /library/trends since 2026-12-06.
+// at /library/plays, /library/sessions and /library/trends since 2026-12-06,
+// when System's views moved under /system too.
 const SECTIONS = [
   { label: "Now", href: "/" },
   { label: "Trace", href: "/trace" },
@@ -29,11 +30,11 @@ const SECTIONS = [
   { label: "Library — trends", href: "/library/trends" },
   { label: "Library — plays", href: "/library/plays" },
   { label: "Library — sessions", href: "/library/sessions" },
-  { label: "System", href: "/system" },
-  { label: "System — accounts", href: "/accounts" },
-  { label: "System — storage", href: "/database" },
-  { label: "System — admin", href: "/admin" },
-  { label: "Your data — export or erase", href: "/your-data" },
+  { label: "System", href: "/system/server" },
+  { label: "System — accounts", href: "/system/accounts" },
+  { label: "System — storage", href: "/system/storage" },
+  { label: "System — admin", href: "/system/admin" },
+  { label: "Your data — export or erase", href: "/system/your-data" },
 ];
 
 /** `isAdmin`: a `user` is not offered the instance's pages (lib/auth/admin-paths.ts). */
@@ -180,11 +181,11 @@ export default function CommandPalette({ isAdmin }: { isAdmin: boolean }) {
         "3": "/journal",
         "4": "/journal?gaps=1",
         "5": "/journal",
-        "6": "/accounts",
+        "6": "/system/accounts",
         "7": "/library/sessions",
         "8": "/library/trends",
         "9": "/trace",
-        "0": isAdmin ? "/system" : "/accounts",
+        "0": isAdmin ? "/system/server" : "/system/accounts",
       };
       if (jump[e.key]) {
         router.push(jump[e.key]);

@@ -12,7 +12,8 @@
  *
  *   Watch       Now · Trace · Journal (runs + gaps + the old Stats)
  *   History     Library (trends /library/trends · plays /library/plays · sessions /library/sessions)
- *   Instrument  System (server /system · accounts /accounts · storage /database)
+ *   Instrument  System (server /system/server · accounts /system/accounts ·
+ *               storage /system/storage · admin /system/admin · your data /system/your-data)
  *
  * The old /runs, /gaps and /stats URLs redirect to /journal, so bookmarks and
  * the jump keys people learnt keep landing somewhere sensible.
@@ -23,6 +24,11 @@
  * things the page never used. Trends comes first and is where Library lands
  * (/library redirects there). The old addresses redirect with their whole
  * query string, so a filtered link still opens the same view.
+ *
+ * System's views followed the same day: /system/server, /system/accounts,
+ * /system/storage, /system/admin, /system/your-data, where they were /system,
+ * /accounts, /database, /admin and /your-data. /system lands on the first view
+ * the person may open (systemLanding).
  */
 
 import { isAdminOnlyPath } from "./auth/admin-paths";
@@ -47,7 +53,14 @@ export const SECTIONS: Section[] = [
   { id: "trace", label: "Trace", href: "/trace", icon: "trace", group: "Watch", routes: ["/trace"] },
   { id: "journal", label: "Journal", href: "/journal", icon: "journal", group: "Watch", routes: ["/journal", "/runs", "/gaps", "/stats"] },
   { id: "library", label: "Library", href: LIBRARY_LANDING, icon: "events", group: "History", routes: ["/library/trends", "/library/plays", "/library/sessions"] },
-  { id: "system", label: "System", href: "/system", icon: "system", group: "Instrument", routes: ["/system", "/accounts", "/database", "/admin", "/your-data"] },
+  {
+    id: "system",
+    label: "System",
+    href: "/system/server",
+    icon: "system",
+    group: "Instrument",
+    routes: ["/system/server", "/system/accounts", "/system/storage", "/system/admin", "/system/your-data"],
+  },
 ];
 
 export const GROUPS: Section["group"][] = ["Watch", "History", "Instrument"];
@@ -61,15 +74,20 @@ export const GROUPS: Section["group"][] = ["Watch", "History", "Instrument"];
 const ACCOUNTS_ONLY: Section = {
   id: "system",
   label: "Accounts",
-  href: "/accounts",
+  href: "/system/accounts",
   icon: "accounts",
   group: "Instrument",
-  routes: ["/accounts", "/your-data"],
+  routes: ["/system/accounts", "/system/your-data"],
 };
 
 /** The sections this person is offered: the five for an admin, Accounts for System otherwise. */
 export function sectionsFor(isAdmin: boolean): Section[] {
   return isAdmin ? SECTIONS : SECTIONS.map((s) => (s.id === "system" ? ACCOUNTS_ONLY : s));
+}
+
+/** Where /system lands for this person: the first view of their System section. */
+export function systemLanding(isAdmin: boolean): string {
+  return sectionsFor(isAdmin).find((s) => s.id === "system")!.href;
 }
 
 /** The section a pathname belongs to, or null for a route outside the five. */
@@ -85,11 +103,11 @@ export const SUBVIEWS: Partial<Record<SectionId, { href: string; label: string }
     { href: "/library/sessions", label: "Sessions" },
   ],
   system: [
-    { href: "/system", label: "Server" },
-    { href: "/accounts", label: "Accounts" },
-    { href: "/database", label: "Storage" },
-    { href: "/admin", label: "Admin" },
-    { href: "/your-data", label: "Your data" },
+    { href: "/system/server", label: "Server" },
+    { href: "/system/accounts", label: "Accounts" },
+    { href: "/system/storage", label: "Storage" },
+    { href: "/system/admin", label: "Admin" },
+    { href: "/system/your-data", label: "Your data" },
   ],
 };
 

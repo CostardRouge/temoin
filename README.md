@@ -185,7 +185,7 @@ honest, quiet):
   enabled), the scope banner (missing OAuth scopes), the rate-limit banner,
   manual collector triggers, maintenance actions (backup, export), the five
   most recent runs, event counts by type;
-- **Accounts** (`/accounts`) — Spotify account connection (Authorization Code
+- **System — Accounts** (`/system/accounts`) — Spotify account connection (Authorization Code
   flow, spec §7 — stable token stored in the `accounts` table), **Connect**,
   and per-account **Activate**/**Disconnect**;
 - **Library — Plays** (`/library/plays`) — browsing of all collected events: type filter,
@@ -207,8 +207,13 @@ honest, quiet):
   collector or down to gaps alone, with the last 7 days' counts and the stored
   volumes beside it (custody, as opposed to the listening statistics above).
   `/runs`, `/gaps` and `/stats` redirect here;
-- **System** (`/system`) — the instrument: database and disk, backups and
-  metrics, the connected accounts, and the server configuration read-out;
+- **System — Server** (`/system/server`) — the instrument: database and disk,
+  backups and metrics, the connected accounts, and the server configuration
+  read-out; beside it **Storage** (`/system/storage`), **Admin**
+  (`/system/admin`) and **Your data** (`/system/your-data`). `/system` lands on
+  the first of these views the person may open, and the old `/accounts`,
+  `/database`, `/admin` and `/your-data` addresses redirect, query string
+  included;
 - **Library — Sessions** (`/library/sessions`) — playback sessions; always in
   the navigation, and the page itself explains how to enable the collector
   when it is off. The old `/events`, `/listening` and `/playback` addresses
@@ -274,7 +279,7 @@ account is collected, each on its own schedule.
 ### Reconnecting and disconnecting
 
 **Reconnect** is just `/api/spotify/login` again (the **Connect Spotify**
-button on `/accounts`): the authorize URL carries `show_dialog=true`, so
+button on `/system/accounts`): the authorize URL carries `show_dialog=true`, so
 Spotify re-shows the consent screen and signing back in as the same account
 overwrites its grant. That matters because Spotify otherwise keeps honouring
 the existing grant silently — a scope added later would never be requested,
