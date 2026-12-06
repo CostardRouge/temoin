@@ -10,6 +10,8 @@ major number comes from.
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-06 — Larghetto
+
 ### Added
 
 - An **Admin** page for the instance's administrator (System → Admin, `/admin`): how many Spotify accounts are
