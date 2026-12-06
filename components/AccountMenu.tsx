@@ -34,7 +34,7 @@ export interface AccountMenuInfo {
   version: string;
   backupDir: string;
   backupEnabled: boolean;
-  /** How many System rows want attention (backups off, no watchdog…). */
+  /** How many System rows want attention (backups off, no metrics…). */
   toCheck: number;
   /**
    * An admin sees the instance's rows (backups, System); a `user` gets their

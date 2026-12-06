@@ -39,7 +39,7 @@ export function systemChecks(env: Env): SystemCheck[] {
       label: "Playback collector",
       value: playback ? "On" : "Off",
       sub: playback
-        ? "Samples /me/player every 15 s while something plays: device, volume, skips."
+        ? "Samples /me/player at an adaptive cadence (30 s while playing, slower when idle): device, volume, skips."
         : "Opt-in: PLAYBACK_ENABLED=1 with the in-process scheduler.",
       tone: playback ? "ok" : null,
     },
@@ -53,13 +53,17 @@ export function systemChecks(env: Env): SystemCheck[] {
       tone: env.BACKUP_ENABLED ? "ok" : "warn",
     },
     {
-      id: "watchdog",
-      label: "Watchdog",
-      value: env.WATCHDOG_URL ? "Configured" : "Not configured",
-      sub: env.WATCHDOG_URL
-        ? "Alerts on silence, the only thing that catches a dead poller."
-        : "Without WATCHDOG_URL nothing alerts you when the poller goes quiet.",
-      tone: env.WATCHDOG_URL ? "ok" : "warn",
+      // What catches silence since WATCHDOG_URL went (2026-12-06): a
+      // Prometheus scraping /api/metrics and a Grafana alerting on it
+      // (docs/memory/observability.md). Témoin can only say whether the door
+      // is open, not whether anyone scrapes it — hence "token set", not "watched".
+      id: "metrics",
+      label: "Metrics",
+      value: env.METRICS_TOKEN ? "Token set" : "Not configured",
+      sub: env.METRICS_TOKEN
+        ? "/api/metrics answers Prometheus; its Grafana alerts when collection stops."
+        : "Without METRICS_TOKEN no monitoring can see collection stop: nothing alerts on silence.",
+      tone: env.METRICS_TOKEN ? "ok" : "warn",
     },
     {
       id: "ntfy",

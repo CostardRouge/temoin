@@ -1,20 +1,15 @@
 /**
- * Two DISTINCT alerting channels. Conflating them would lose the protection
- * that matters most.
+ * ntfy (NTFY_URL) — a push channel. It can only deliver a message that
+ * something CHOSE to send, so it can never report silence: a dead poller
+ * sends nothing. It carries what is actionable and immediate, above all
+ * "your refresh token was revoked, reconnect the account".
  *
- *  1. Heartbeat (WATCHDOG_URL) — a dead man's switch. It alerts on SILENCE:
- *     the poller pings on every successful A run, and the remote side shouts
- *     when the pings stop. This is the only thing that catches a powered-off
- *     host, a killed container or a full disk. Works with healthchecks.io or,
- *     for a fully self-hosted setup, an Uptime Kuma "Push" monitor — same
- *     contract: an URL to hit periodically.
- *
- *  2. ntfy (NTFY_URL) — a push channel. It can only deliver a message that
- *     something CHOSE to send, so it can never report silence: a dead poller
- *     sends nothing. It carries what is actionable and immediate, above all
- *     "your refresh token was revoked, reconnect the account".
- *
- * ntfy therefore complements the heartbeat, it does not replace it.
+ * Silence is caught elsewhere since 2026-12-06: the home lab's Prometheus
+ * reads /api/metrics and its Grafana alerts when an account's `played` stops
+ * succeeding or the process stops answering (docs/memory/observability.md).
+ * The heartbeat this file used to ping (WATCHDOG_URL, a dead man's switch)
+ * is gone with it: it was never configured in production, and one monitor
+ * of the whole home lab, off the machine, is the later answer to a dead host.
  *
  * Anti-spam: a revoked token would otherwise notify every 30 minutes, forever.
  * Each notification kind is throttled through poller_state and reset when the
@@ -112,30 +107,4 @@ export async function notifyRecovered(
   if (!getState(env, scope, throttleKey(kind))) return; // nothing was ever alerted
   setState(env, scope, throttleKey(kind), "");
   await notify(env, { ...opts, priority: opts.priority ?? "low", tags: opts.tags ?? ["white_check_mark"] });
-}
-
-// ---------- heartbeat (dead man's switch, spec §9) ----------
-
-/**
- * healthchecks.io / Uptime Kuma push convention:
- *   GET <url>       -> success ping
- *   GET <url>/fail  -> immediate alert
- */
-export async function heartbeat(env: Env): Promise<void> {
-  if (!env.WATCHDOG_URL) return; // local dev only — mandatory in production
-  try {
-    await fetch(env.WATCHDOG_URL, { method: "GET" });
-  } catch {
-    // A failed ping must not fail the run: the silence will trigger the alert
-    // on the watchdog side, that is its job.
-  }
-}
-
-export async function heartbeatFail(env: Env, reason: string): Promise<void> {
-  if (!env.WATCHDOG_URL) return;
-  try {
-    await fetch(`${env.WATCHDOG_URL}/fail`, { method: "POST", body: reason.slice(0, 1000) });
-  } catch {
-    /* same */
-  }
 }

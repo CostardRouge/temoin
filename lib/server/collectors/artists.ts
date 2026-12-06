@@ -13,7 +13,7 @@ import { Account, CollectorResult, Env, TransientError, nowIso } from "../types"
  * about genre; the artist side has to be fetched separately, once per artist.
  *
  * Unlike the other three collectors this one writes NO events. It cannot lose
- * history, and it is not on the critical path: it never pings the watchdog, and
+ * history, and it is not on the critical path: it never counts as `played`'s success, and
  * a run that fails costs nothing but a stale genre breakdown.
  *
  * `GET /v1/artists/{id}` is public catalogue data — it needs a valid token but

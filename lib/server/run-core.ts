@@ -4,7 +4,7 @@ import { collectLikedTracks } from "./collectors/liked-tracks";
 import { collectArtists } from "./collectors/artists";
 import { collectPlayback } from "./collectors/playback";
 import { finishRun, lastRunStatus, startRun, touchAccount } from "./db";
-import { heartbeat, heartbeatFail, notifyOnce, notifyRecovered } from "./notify";
+import { notifyOnce, notifyRecovered } from "./notify";
 import { getRateLimit } from "./spotify/api";
 import { Account, AuthError, CollectorId, CollectorResult, Env, GLOBAL_SCOPE, TransientError } from "./types";
 
@@ -13,12 +13,11 @@ import { Account, AuthError, CollectorId, CollectorResult, Env, GLOBAL_SCOPE, Tr
  *  - poller_runs row written at start, completed in a finally (I1)
  *  - AuthError / DB error / unexpected exception -> 'error' + immediate alert
  *  - TransientError -> 'partial', silent: the next run catches up
- *  - collector 'played' success -> heartbeat ping (dead man's switch, §9)
  *
- * The heartbeat matters MORE here than on Workers: there are more causes of
- * silence (reboot, local network outage, full disk, process crash) and the UPS
- * only covers a loss of mains power. ntfy adds actionable alerts on top of it —
- * see notify.ts for why one cannot replace the other.
+ * Silence — a run that never happens — is not this file's to report: the home
+ * lab's Grafana reads each account's last success from /api/metrics
+ * (docs/memory/observability.md). ntfy carries what a run can say about
+ * itself (notify.ts).
  *
  * Every run targets ONE account, the one it is given. Since 2026-12-04
  * (docs/accounts.md, step 3) the scheduler runs each collector for EVERY
@@ -68,7 +67,6 @@ export async function runCollector(
     } else {
       errorMsg = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
       result = { status: "error", fetched: 0, inserted: 0 };
-      await heartbeatFail(env, `[${collector}] ${account.id}: ${errorMsg}`);
       await alertOnError(env, collector, e, errorMsg, account);
     }
   } finally {
@@ -82,7 +80,6 @@ export async function runCollector(
   }
 
   if (result.status === "ok") {
-    if (collector === "played") await heartbeat(env);
     if (previousStatus === "error") {
       // Each of these is a no-op unless that kind actually alerted for THIS
       // account, so a recovery produces one all-clear, not a burst.
@@ -177,7 +174,6 @@ export async function runRound(
     } catch {
       /* logging must never mask the real result */
     }
-    await heartbeatFail(env, `[${collector}] ${errorMsg}`);
     await alertOnError(env, collector, e, errorMsg, null);
     return [{ status: "error", fetched: 0, inserted: 0, account_id: GLOBAL_SCOPE }];
   }
