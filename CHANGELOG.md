@@ -15,6 +15,9 @@ major number comes from.
 - Library opens on **Trends**, now its first view, and its three views have the addresses they are named by:
   `/library/trends`, `/library/plays` and `/library/sessions`. The old `/listening`, `/events` and `/playback`
   links, bookmarks and home-screen shortcuts still work: they redirect to the same view, filters included.
+- System's views moved the same way: `/system/server`, `/system/accounts`, `/system/storage`, `/system/admin` and
+  `/system/your-data`. `/system` opens the first of them you may see (Server for the administrator, Accounts for
+  everyone else), and the old `/accounts`, `/database`, `/admin` and `/your-data` links redirect.
 
 ### Removed
 

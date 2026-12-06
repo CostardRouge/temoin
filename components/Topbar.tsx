@@ -15,11 +15,11 @@ const TITLES: Record<string, { title: string; sub: string }> = {
   "/library/trends": { title: "Library", sub: "What the collected history says about the listening itself" },
   "/library/plays": { title: "Library", sub: "Everything collected, filterable and exportable" },
   "/library/sessions": { title: "Library", sub: "Listening sessions, reconstructed from sampled playback" },
-  "/system": { title: "System", sub: "What runs the instrument, and what is left to set up" },
-  "/accounts": { title: "System", sub: "Connections and tokens — every connected account is collected" },
-  "/admin": { title: "System", sub: "Who uses the instance and whether each account is collected — never what they listen to" },
-  "/your-data": { title: "Your data", sub: "What is kept for you, who sees it, how to take it or erase it" },
-  "/database": { title: "System", sub: "What it weighs, what is filling it, and whether it is backed up" },
+  "/system/server": { title: "System", sub: "What runs the instrument, and what is left to set up" },
+  "/system/accounts": { title: "System", sub: "Connections and tokens — every connected account is collected" },
+  "/system/storage": { title: "System", sub: "What it weighs, what is filling it, and whether it is backed up" },
+  "/system/admin": { title: "System", sub: "Who uses the instance and whether each account is collected — never what they listen to" },
+  "/system/your-data": { title: "Your data", sub: "What is kept for you, who sees it, how to take it or erase it" },
 };
 
 /**

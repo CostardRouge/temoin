@@ -138,7 +138,8 @@ data and enriches everyone for the same price.
    before. Every list the layout hands to client components is filtered
    server-side (`accounts`, counts, the collected mark, `authStatus(env,
    access)`), so no friend's id reaches a browser. The instance is admin-only
-   in the gate (`lib/auth/admin-paths.ts`: `/system`, `/database`,
+   in the gate (`lib/auth/admin-paths.ts`: `/system` and `/database` — since
+   2026-12-06 `/system/server`, `/system/storage` —,
    `/api/backup`, `/api/database` (and, until step 3, `/api/run` and the
    since-removed `/api/accounts/activate`) —
    403 on the API, a redirect to Now for a page); a `user`'s navigation shows
@@ -164,7 +165,7 @@ data and enriches everyone for the same price.
    pointer is the default view. `scripts/run-once.ts` runs a round. Open: the
    home lab's "Témoin stopped collecting" rule still takes the freshest
    account; it can now become per account.
-4. **Leaving — done 2026-12-05.** "Your data" (`/your-data`, linked from the
+4. **Leaving — done 2026-12-05.** "Your data" (`/your-data`, `/system/your-data` since 2026-12-06, linked from the
    account menu, the palette and Accounts) says what is kept per account (the
    live row counts), who sees what (you; the admin sees health, never
    listening; whoever runs the machine can read the file), offers the NDJSON
@@ -179,7 +180,7 @@ data and enriches everyone for the same price.
    is refused. Backups already taken keep a copy until they rotate, and the
    page says so (on the owner's instance the home lab's restic keeps monthly
    snapshots for a year). CLAUDE.md names this as the one sanctioned deletion.
-5. **The administration page — done 2026-12-05.** `/admin` (admin only, in
+5. **The administration page — done 2026-12-05.** `/admin` (`/system/admin` since 2026-12-06; admin only, in
    the gate and in the page; linked from System's views and the palette):
    how many Spotify accounts against the five Development Mode allows, how
    many are collected or revoked, Spotify's answers per UTC day over 14 days

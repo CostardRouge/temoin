@@ -1,5 +1,5 @@
 /**
- * The administration page's facts (`/admin`, docs/accounts.md, step 5): how
+ * The administration page's facts (`/system/admin`, docs/accounts.md, step 5): how
  * the instance is used and whether each account's collection works — the
  * owner's original question, "is the app used, by how many, how many API
  * calls" — read from what the database already holds.
