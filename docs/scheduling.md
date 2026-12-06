@@ -29,8 +29,8 @@ Watchtower. Option 2 is the only one that reproduces that scheme identically:
   outside the repo (option 1a), no second scheduler container whose death
   would itself be silent (option 1b), no dependency on the host's systemd that
   would put half the deployment back outside Docker (option 3);
-- the Docker healthcheck and the external watchdog monitor the same process
-  that collects: a dead container = no more pings = alert (I1);
+- the Docker healthcheck and the external monitoring watch the same process
+  that collects: a dead container = no more metrics = alert (I1);
 - `restart: unless-stopped` brings the loop back after a host reboot, with no
   manual reactivation of a timer.
 
@@ -62,6 +62,11 @@ Watchtower. Option 2 is the only one that reproduces that scheme identically:
 
 ## What does not change
 
-The **external watchdog** (healthchecks.io) remains the only protection
-against a fully powered-off host: the Docker healthcheck complements it (local
-restart of a stuck process) but does not replace it. See spec §4 and §10.
+**Something outside the process** must notice silence: the Docker healthcheck
+complements it (local restart of a stuck process) but does not replace it.
+Until 4.0.0 that was the external watchdog (healthchecks.io, `WATCHDOG_URL`);
+since 2026-12-06 it is the home lab's Prometheus reading `/api/metrics` and
+its Grafana alerting (`docs/memory/observability.md`). Both run on the same
+host as Témoin, so a fully powered-off host alerts nobody — accepted by the
+owner for a hobby project, with an off-host monitor of the whole home lab as
+a later phase. See spec §4 and §10.

@@ -6,7 +6,7 @@ Read before touching `played` / `liked` / `playback`, Spotify API calls, rate li
 
 | id | Endpoint | Cadence | Role |
 |---|---|---|---|
-| `played` | `/v1/me/player/recently-played` | 30 min | authoritative history; the **only** one that pings the watchdog |
+| `played` | `/v1/me/player/recently-played` | 30 min | authoritative history; its last success is what the monitoring alerts on (`observability.md`) |
 | `liked` | `/v1/me/tracks` | daily (hourly while backfilling) | liked tracks + paginated initial backfill |
 | `playback` | `/v1/me/player` | 15 s playing / 60 s idle | opt-in, adds device/volume/context/completion |
 | `artists` | `/v1/artists/{id}` | daily (hourly while a backlog remains) | enrichment only: artist genres for the already-collected history |
@@ -15,7 +15,7 @@ Read before touching `played` / `liked` / `playback`, Spotify API calls, rate li
 
 ## `artists` is an enrichment collector, and the distinction is load-bearing (2026-08-20)
 
-**Decision**: `lib/server/collectors/artists.ts` fetches `GET /v1/artists/{id}` for the artist ids already present in `events.payload.artist_ids` and caches them in `artists` (migration `0008`). It writes **no** `events` row, never pings the watchdog, and its failure is cosmetic. **Why it exists at all**: Spotify attaches genres to the **artist** object — a play carries track, album and artist ids, never a genre — so no amount of collected history can answer "what kind of music" without this second call. **How to apply**: keep it last in the startup stagger and bounded (100 artists per run, 400 ms apart); the rate limit is per app, so an enrichment run that eats it costs `played` the window that actually matters. It needs no OAuth scope — `/v1/artists` is public catalogue data — so it never triggers the reconnection banner.
+**Decision**: `lib/server/collectors/artists.ts` fetches `GET /v1/artists/{id}` for the artist ids already present in `events.payload.artist_ids` and caches them in `artists` (migration `0008`). It writes **no** `events` row, no alert watches it, and its failure is cosmetic. **Why it exists at all**: Spotify attaches genres to the **artist** object — a play carries track, album and artist ids, never a genre — so no amount of collected history can answer "what kind of music" without this second call. **How to apply**: keep it last in the startup stagger and bounded (100 artists per run, 400 ms apart); the rate limit is per app, so an enrichment run that eats it costs `played` the window that actually matters. It needs no OAuth scope — `/v1/artists` is public catalogue data — so it never triggers the reconnection banner.
 
 **One request per artist since 2026-09-28, and not by choice**: Spotify removed the bulk `GET /v1/artists?ids=` for Development Mode apps in the February 2026 Web API change (existing apps migrated 2026-03-09), so every run of the 50-id version failed on its first request and the genre panel never filled. Genres cannot come from the plays themselves — a play's track, album and simplified artists carry none. Each artist is upserted as soon as it is answered, so a 429 mid-run keeps what was paid for. The per-artist code was only tested against a mocked Spotify; check the first real run's `poller_runs` row and the Listening page's coverage line.
 
@@ -31,7 +31,7 @@ Read before touching `played` / `liked` / `playback`, Spotify API calls, rate li
 
 ## 429 is never retried in the same run (2026-08-20)
 
-**Decision**: on a `429`, the `Retry-After` cooldown is **persisted** to `poller_state` and the run aborts; subsequent runs check the cooldown before any call (`lib/server/spotify/api.ts`). Network errors and 5xx get a **bounded** back-off (3 retries) so every call terminates in finite time. **Why persisted rather than in-process**: the poller is driven by short repeated runs, not a long-lived request loop, so a memory-only cooldown dies with the process. Querying during an active ban counts against the app and can extend it. `noteRateLimit` never shortens a cooldown already in progress. An isolated `401` gets exactly one token refresh and one retry; a refresh-token failure raises `AuthError` — loud, immediate, watchdog-alerting.
+**Decision**: on a `429`, the `Retry-After` cooldown is **persisted** to `poller_state` and the run aborts; subsequent runs check the cooldown before any call (`lib/server/spotify/api.ts`). Network errors and 5xx get a **bounded** back-off (3 retries) so every call terminates in finite time. **Why persisted rather than in-process**: the poller is driven by short repeated runs, not a long-lived request loop, so a memory-only cooldown dies with the process. Querying during an active ban counts against the app and can extend it. `noteRateLimit` never shortens a cooldown already in progress. An isolated `401` gets exactly one token refresh and one retry; a refresh-token failure raises `AuthError` — loud, immediate: an ntfy alert and the account marked revoked (`temoin_account_connected` 0).
 
 ## The raw layer is written before parsing — except in playback (2026-08-20)
 

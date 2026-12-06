@@ -17,10 +17,15 @@ A Next.js dashboard sits on top — the custody report: is collection still
 alive, and did I lose anything, answerable in under two seconds, from a
 phone (`PRODUCT.md`).
 
-**What stays critical whatever the deployment mode**: the external heartbeat
-(`WATCHDOG_URL`). The UPS protects against power loss, nothing else. ISP
-outage, reboot without a clean restart, full disk, silent process crash: only a
-watchdog that alerts on *silence* makes those loud.
+**What stays critical whatever the deployment mode**: something outside the
+process that alerts on *silence*. Here that is a Prometheus scraping
+`/api/metrics` and a Grafana alerting when an account's `played` stops
+succeeding (see "Prometheus metrics" below). The UPS protects against power
+loss, nothing else. ISP outage, reboot without a clean restart, full disk,
+silent process crash: only a monitor that notices what *stopped* makes those
+loud — and only if it runs on another machine, for the ones that take the
+whole host down. (`WATCHDOG_URL`, a dead man's switch pinged by each
+successful run, did this job until 4.0.0 and was removed.)
 
 Two things it is worth being precise about, because both are easy to
 over-trust:
@@ -29,7 +34,7 @@ over-trust:
   (as opposed to Swarm), an `unhealthy` container just stays `unhealthy` — the
   status is reported, not acted upon. It is a diagnosis, not a cure; add a
   companion `autoheal` container if you want the cure.
-- **ntfy cannot replace the heartbeat.** It is a push channel: it only delivers
+- **ntfy cannot detect silence.** It is a push channel: it only delivers
   messages something chose to send, so a dead poller sends nothing and your
   phone stays quiet. ntfy carries what is *actionable* (see below); detecting
   silence is a different job. See `lib/server/notify.ts`.
@@ -60,14 +65,14 @@ Makefile, the UI buttons and every database row:
 
 | id | Source | Cadence | Role |
 |---|---|---|---|
-| `played` | `GET /v1/me/player/recently-played` | every 30 min | the critical one: Spotify only keeps the **last 50** tracks, and this is the only collector that pings the watchdog |
+| `played` | `GET /v1/me/player/recently-played` | every 30 min | the critical one: Spotify only keeps the **last 50** tracks, and its last success is what the monitoring watches |
 | `liked` | `GET /v1/me/tracks` | daily (hourly while the backfill is running) | liked tracks, plus the paginated initial backfill |
 | `artists` | `GET /v1/artists/{id}` | daily (hourly while a backlog remains) | **enrichment, not history**: genres of the artists already collected, so the Listening page can answer "what kind of music, and when" |
 
 `playback` is a fourth, opt-in collector with its own section further down.
 
 `artists` is the odd one out and is meant to be: it writes no `events` row, it
-guards nothing, it never pings the watchdog, and a failed run costs nothing but
+guards nothing, no alert watches it, and a failed run costs nothing but
 a stale genre breakdown. It exists because Spotify attaches genres to the
 **artist** object and never to a play, so the collected history alone can never
 say what kind of music was playing. It needs no extra OAuth scope (`/v1/artists`
@@ -95,7 +100,7 @@ backfill restarts from zero.
 
 ```bash
 make init          # creates .env from .env.example + builds the dev image
-# edit .env: SPOTIFY_CLIENT_ID/SECRET, SPOTIFY_REDIRECT_URI, ADMIN_TOKEN, JWT_SECRET, WATCHDOG_URL
+# edit .env: SPOTIFY_CLIENT_ID/SECRET, SPOTIFY_REDIRECT_URI, ADMIN_TOKEN, JWT_SECRET, METRICS_TOKEN
 make up            # starts the dev stack (http://127.0.0.1:3000)
 make logs
 ```
@@ -135,7 +140,7 @@ Non-negotiable points, wired into `docker-compose.prod.yml`:
 - **container-internal scheduling** (`SCHEDULE_ENABLED=1`): `played` every
   30 min, `liked` daily, started from `instrumentation.ts` when the Next.js
   server boots. Decision and alternatives: `docs/scheduling.md`;
-- Docker healthcheck on `/api/health`, complementing the external watchdog.
+- Docker healthcheck on `/api/health`, complementing the external monitoring (`/api/metrics`).
 
 ### If the UI answers 502 (then 404 on refresh, then recovers)
 
@@ -203,7 +208,7 @@ honest, quiet):
   volumes beside it (custody, as opposed to the listening statistics above).
   `/runs`, `/gaps` and `/stats` redirect here;
 - **System** (`/system`) — the instrument: database and disk, backups and
-  watchdog, the connected accounts, and the server configuration read-out;
+  metrics, the connected accounts, and the server configuration read-out;
 - **Library — Sessions** (`/library/sessions`) — playback sessions; always in
   the navigation, and the page itself explains how to enable the collector
   when it is off. The old `/events`, `/listening` and `/playback` addresses
@@ -383,13 +388,13 @@ says so loudly at startup.
 
 ## Notifications
 
-Two channels, deliberately separate (`lib/server/notify.ts`):
+Two jobs, deliberately separate:
 
-- **`WATCHDOG_URL`** — the dead man's switch, pinged after every successful
-  `played` run. Alerts on silence. Works with healthchecks.io, or with an
-  **Uptime Kuma "Push" monitor** for a fully self-hosted setup: same contract,
-  and Kuma can then notify your own ntfy.
-- **`NTFY_URL`** — actionable alerts: revoked token (*reconnect the account*,
+- **Silence** — a collection that stopped happening — is caught outside the
+  process: a Prometheus reads `/api/metrics` and a Grafana alerts (section
+  "Prometheus metrics"). `WATCHDOG_URL`, the dead man's switch that did this
+  until 4.0.0, is no longer read.
+- **`NTFY_URL`** (`lib/server/notify.ts`) — actionable alerts: revoked token (*reconnect the account*,
   high priority, tapping the notification opens the dashboard), failed run,
   failed backup, detected gap. Each kind is throttled to one message per
   `NTFY_THROTTLE_HOURS` (default 6) — a revoked token would otherwise notify
@@ -456,7 +461,8 @@ Full rationale, restore procedures and off-site advice: `docs/backup.md`.
   thing making the database grow — set `RAW_RETENTION_DAYS` to age it out
   (hourly purge, bounded batches; `events` is never touched);
 - isolated `401`: one token refresh, then a single retry;
-- refresh-token failure: `AuthError`, loud, immediate watchdog alert.
+- refresh-token failure: `AuthError`, loud: an ntfy alert, and the account
+  marked revoked (`temoin_account_connected` 0 for the monitoring).
 
 ## Bare-metal alternative: systemd (legacy mode)
 
@@ -544,7 +550,8 @@ curl -c cookies.txt -X POST "http://127.0.0.1:3000/api/auth/login" \
 curl -b cookies.txt -X POST "http://127.0.0.1:3000/api/run?collector=played"
 # -> inserted > 0, then replay: inserted: 0
 
-# Heartbeat: stop the service, wait 2 h, confirm the alert fires
+# Silence: stop the service, wait for Grafana's "A metrics source is down"
+# (5 min), or stop only the scheduler and wait for "Témoin stopped collecting" (1 h)
 make down   # (or systemctl stop spotify-poller-played.timer)
 
 # Reboot resilience: sudo reboot, then check

@@ -16,6 +16,12 @@ major number comes from.
   `/library/trends`, `/library/plays` and `/library/sessions`. The old `/listening`, `/events` and `/playback`
   links, bookmarks and home-screen shortcuts still work: they redirect to the same view, filters included.
 
+### Removed
+
+- `WATCHDOG_URL`, the dead man's switch pinged after each collection, is no longer read. What notices that
+  collection stopped is now a Prometheus reading `/api/metrics` and its Grafana (README, "Prometheus metrics"):
+  set `METRICS_TOKEN`, and System shows « Metrics » where it showed « Watchdog ».
+
 ## [4.0.0] - 2026-12-06 — Larghetto
 
 ### Added
