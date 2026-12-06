@@ -10,6 +10,12 @@ major number comes from.
 
 ## [Unreleased]
 
+### Removed
+
+- `WATCHDOG_URL`, the dead man's switch pinged after each collection, is no longer read. What notices that
+  collection stopped is now a Prometheus reading `/api/metrics` and its Grafana (README, "Prometheus metrics"):
+  set `METRICS_TOKEN`, and System shows « Metrics » where it showed « Watchdog ».
+
 ## [4.0.0] - 2026-12-06 — Larghetto
 
 ### Added

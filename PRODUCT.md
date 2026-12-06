@@ -14,7 +14,7 @@ contexts:
   likes, exporting NDJSON, checking a run that looked odd in the logs.
 - **Away from the desk, on a phone**, answering one question fast: *is
   collection still alive, and did I lose anything?* Usually triggered by an
-  ntfy push or a watchdog alert, often at an awkward hour.
+  ntfy push or a Grafana alert, often at an awkward hour.
 
 The job to be done is custody of an irreplaceable stream. Spotify exposes only
 the last 50 played tracks, so any window not collected in time is gone

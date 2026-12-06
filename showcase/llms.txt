@@ -2,7 +2,7 @@
 
 > A self-hosted collector that keeps a personal Spotify listening history (plays and likes) in a local SQLite database, with a dashboard that serves as its custody report.
 
-Spotify's API only exposes the last 50 played tracks, so any period not collected in time is lost for good. Témoin (formerly spotify-poller) collects them continuously and unattended, declares the gaps it could not fill rather than letting an empty day read as silence, and lets its one operator browse, filter and export what was collected. The dashboard is built to tell healthy from degraded in under two seconds, from a phone. Stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, better-sqlite3, JWT sessions; it ships as a Docker image for a home lab, with a bare-metal systemd alternative. Collection is proven alive by an external watchdog heartbeat; actionable events go out through ntfy. Free software under the MIT licence; not affiliated with Spotify.
+Spotify's API only exposes the last 50 played tracks, so any period not collected in time is lost for good. Témoin (formerly spotify-poller) collects them continuously and unattended, declares the gaps it could not fill rather than letting an empty day read as silence, and lets its one operator browse, filter and export what was collected. The dashboard is built to tell healthy from degraded in under two seconds, from a phone. Stack: Next.js 16 (App Router), React 19, Tailwind CSS 4, better-sqlite3, JWT sessions; it ships as a Docker image for a home lab, with a bare-metal systemd alternative. Collection health is exposed to Prometheus, so a Grafana can alert when collection stops; actionable events go out through ntfy. Free software under the MIT licence; not affiliated with Spotify.
 
 ## Showcase
 

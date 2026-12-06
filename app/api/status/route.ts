@@ -20,7 +20,7 @@ export async function GET(req: NextRequest) {
     rate_limit: getRateLimit(env),
     scheduler: schedulerEnabled() ? schedulerOptionsFromProcess() : null,
     backup: { enabled: env.BACKUP_ENABLED, dir: env.BACKUP_DIR, keep: env.BACKUP_KEEP },
-    notifications: { ntfy: !!env.NTFY_URL, heartbeat: !!env.WATCHDOG_URL },
+    notifications: { ntfy: !!env.NTFY_URL, metrics: !!env.METRICS_TOKEN },
     timezone: env.TIMEZONE,
   });
 }

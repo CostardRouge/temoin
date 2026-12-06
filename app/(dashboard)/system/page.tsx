@@ -20,7 +20,7 @@ import Row from "@/components/Row";
  *
  * Four figures on top, each one that decides something: the database's
  * weight, the disk under it, and the two settings whose absence means a loss
- * nobody would hear about — backups and the watchdog.
+ * nobody would hear about — backups and the metrics that let a Grafana alert.
  */
 function Kpi({ label, value, sub, warn }: { label: string; value: string; sub: string; warn?: boolean }) {
   return (
@@ -49,7 +49,7 @@ export default async function SystemPage() {
   const auth = authStatus(env, access);
   const counts = onlyReadable(access, eventCountsByAccount(env));
   const backups = checks.find((c) => c.id === "backups")!;
-  const watchdog = checks.find((c) => c.id === "watchdog")!;
+  const metrics = checks.find((c) => c.id === "metrics")!;
   const newestBackup = info.backups[0];
 
   // The share of the file each kind of row takes, for the one bar on the page.
@@ -77,7 +77,7 @@ export default async function SystemPage() {
           sub={env.BACKUP_ENABLED ? `${info.backups.length} kept in ${env.BACKUP_DIR}` : "BACKUP_ENABLED=1"}
           warn={backups.warn}
         />
-        <Kpi label="Watchdog" value={env.WATCHDOG_URL ? "Set" : "Not set"} sub={env.WATCHDOG_URL ? "alerts on silence" : "nothing alerts on silence"} warn={watchdog.warn} />
+        <Kpi label="Metrics" value={env.METRICS_TOKEN ? "Set" : "Not set"} sub={env.METRICS_TOKEN ? "Grafana alerts on silence" : "nothing alerts on silence"} warn={metrics.warn} />
       </div>
 
       <div className="grid gap-4 md:gap-5 @4xl:grid-cols-2">
