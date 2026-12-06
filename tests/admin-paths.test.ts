@@ -21,9 +21,9 @@ describe("isAdminOnlyPath", () => {
       "/",
       "/trace",
       "/journal",
-      "/events",
-      "/playback",
-      "/listening",
+      "/library/trends",
+      "/library/plays",
+      "/library/sessions",
       "/accounts",
       "/your-data",
       "/api/accounts",
@@ -62,6 +62,6 @@ describe("navigation by role", () => {
     assert.equal(sectionOf("/accounts", false)?.label, "Accounts");
     assert.equal(sectionOf("/your-data", false)?.label, "Accounts");
     assert.deepEqual(subviewsFor("system", false)?.map((v) => v.href), ["/accounts", "/your-data"], "their accounts and their data");
-    assert.deepEqual(subviewsFor("library", false)?.map((v) => v.href), ["/events", "/playback", "/listening"]);
+    assert.deepEqual(subviewsFor("library", false)?.map((v) => v.href), ["/library/trends", "/library/plays", "/library/sessions"]);
   });
 });

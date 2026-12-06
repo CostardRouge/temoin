@@ -10,6 +10,12 @@ major number comes from.
 
 ## [Unreleased]
 
+### Changed
+
+- Library opens on **Trends**, now its first view, and its three views have the addresses they are named by:
+  `/library/trends`, `/library/plays` and `/library/sessions`. The old `/listening`, `/events` and `/playback`
+  links, bookmarks and home-screen shortcuts still work: they redirect to the same view, filters included.
+
 ### Removed
 
 - `WATCHDOG_URL`, the dead man's switch pinged after each collection, is no longer read. What notices that

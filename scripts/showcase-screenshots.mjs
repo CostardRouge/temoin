@@ -53,12 +53,12 @@ await page.waitForSelector("text=Run now", { timeout: 10_000 });
 await shoot(page, "dashboard");
 
 // 3. Events browser.
-await page.goto(`${BASE}/events`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/library/plays`, { waitUntil: "networkidle" });
 await shoot(page, "events");
 
 // 4. Listening statistics — the fixture carries fourteen months of plays so
 //    this page has a shape to show (scripts/seed-demo.ts).
-await page.goto(`${BASE}/listening`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/library/trends`, { waitUntil: "networkidle" });
 await shoot(page, "listening");
 
 // 5. Accounts.
@@ -74,7 +74,7 @@ await page.goto(`${BASE}/system`, { waitUntil: "networkidle" });
 await shoot(page, "system");
 
 // 8. Payload modal — the event inspector, open on the first row.
-await page.goto(`${BASE}/events`, { waitUntil: "networkidle" });
+await page.goto(`${BASE}/library/plays`, { waitUntil: "networkidle" });
 await page.getByRole("button", { name: "Payload" }).first().click();
 await page.waitForSelector("dialog[open]");
 await shoot(page, "events-payload");

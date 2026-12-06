@@ -28,7 +28,7 @@ export default function AccountActions({ id }: { id: string }) {
         <Icon name="link" className="h-3.5 w-3.5" />
         Reconnect
       </a>
-      <a href={`/events?account=${encodeURIComponent(id)}`} className="btn sm">
+      <a href={`/library/plays?account=${encodeURIComponent(id)}`} className="btn sm">
         <Icon name="events" className="h-3.5 w-3.5" />
         View events
       </a>
