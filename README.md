@@ -183,10 +183,10 @@ honest, quiet):
 - **Accounts** (`/accounts`) — Spotify account connection (Authorization Code
   flow, spec §7 — stable token stored in the `accounts` table), **Connect**,
   and per-account **Activate**/**Disconnect**;
-- **Events** (`/events`) — browsing of all collected events: type filter,
+- **Library — Plays** (`/library/plays`) — browsing of all collected events: type filter,
   title/artist search, date bounds, sort order, pagination, filtered NDJSON
   export, and a per-row payload inspector (native dialog);
-- **Listening** (`/listening`) — what the collected history says about the
+- **Library — Trends** (`/library/trends`, where Library lands) — what the collected history says about the
   listening itself: hour of the day, day of the week, week × hour, month of the
   year, day of the month, year, a month-by-month and day-by-day timeline, top
   artists/tracks/albums, genres (overall and per part of the day), inferred
@@ -204,13 +204,15 @@ honest, quiet):
   `/runs`, `/gaps` and `/stats` redirect here;
 - **System** (`/system`) — the instrument: database and disk, backups and
   watchdog, the connected accounts, and the server configuration read-out;
-- **Playback** (`/playback`) — playback sessions; always in the navigation,
-  and the page itself explains how to enable the collector when it is off.
+- **Library — Sessions** (`/library/sessions`) — playback sessions; always in
+  the navigation, and the page itself explains how to enable the collector
+  when it is off. The old `/events`, `/listening` and `/playback` addresses
+  redirect to these three, query string included.
 
 Around the pages, the app shell carries the rest of the operator surface:
 
 - a **sidebar** with five places in three groups (Watch: Now, Trace, Journal;
-  History: Library = Plays, Sessions, Trends; Instrument: System = Server,
+  History: Library = Trends, Plays, Sessions; Instrument: System = Server,
   Accounts, Storage), the health voyant with its word, a "Jump to…" field for
   the palette, and a **now-playing widget** while the playback collector
   observes a listen;

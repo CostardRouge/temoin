@@ -11,11 +11,18 @@
  * palette all agree on which place is "current":
  *
  *   Watch       Now · Trace · Journal (runs + gaps + the old Stats)
- *   History     Library (plays /events · sessions /playback · trends /listening)
+ *   History     Library (trends /library/trends · plays /library/plays · sessions /library/sessions)
  *   Instrument  System (server /system · accounts /accounts · storage /database)
  *
  * The old /runs, /gaps and /stats URLs redirect to /journal, so bookmarks and
  * the jump keys people learnt keep landing somewhere sensible.
+ *
+ * Library's views (2026-12-06, the owner's word): their addresses say what the
+ * navigation says — /library/trends, /library/plays, /library/sessions — where
+ * they were /listening, /events and /playback, three names for the same
+ * things the page never used. Trends comes first and is where Library lands
+ * (/library redirects there). The old addresses redirect with their whole
+ * query string, so a filtered link still opens the same view.
  */
 
 import { isAdminOnlyPath } from "./auth/admin-paths";
@@ -32,11 +39,14 @@ export interface Section {
   routes: string[];
 }
 
+/** Where Library lands: its first view, Trends (/library redirects here too). */
+export const LIBRARY_LANDING = "/library/trends";
+
 export const SECTIONS: Section[] = [
   { id: "now", label: "Now", href: "/", icon: "overview", group: "Watch", routes: ["/"] },
   { id: "trace", label: "Trace", href: "/trace", icon: "trace", group: "Watch", routes: ["/trace"] },
   { id: "journal", label: "Journal", href: "/journal", icon: "journal", group: "Watch", routes: ["/journal", "/runs", "/gaps", "/stats"] },
-  { id: "library", label: "Library", href: "/events", icon: "events", group: "History", routes: ["/events", "/playback", "/listening"] },
+  { id: "library", label: "Library", href: LIBRARY_LANDING, icon: "events", group: "History", routes: ["/library/trends", "/library/plays", "/library/sessions"] },
   { id: "system", label: "System", href: "/system", icon: "system", group: "Instrument", routes: ["/system", "/accounts", "/database", "/admin", "/your-data"] },
 ];
 
@@ -70,9 +80,9 @@ export function sectionOf(pathname: string, isAdmin = true): Section | null {
 /** The views inside a section, shown as a segmented row at the top of its pages. */
 export const SUBVIEWS: Partial<Record<SectionId, { href: string; label: string }[]>> = {
   library: [
-    { href: "/events", label: "Plays" },
-    { href: "/playback", label: "Sessions" },
-    { href: "/listening", label: "Trends" },
+    { href: "/library/trends", label: "Trends" },
+    { href: "/library/plays", label: "Plays" },
+    { href: "/library/sessions", label: "Sessions" },
   ],
   system: [
     { href: "/system", label: "Server" },
@@ -89,4 +99,16 @@ export function subviewsFor(id: SectionId, isAdmin: boolean): { href: string; la
   if (!views || isAdmin) return views;
   const kept = views.filter((v) => !isAdminOnlyPath(v.href));
   return kept.length > 1 ? kept : undefined;
+}
+
+/**
+ * `path` with a page's search params carried over, repeated keys kept — what a
+ * redirect from an old address forwards (app/(dashboard)/events and its kin).
+ */
+export function withQuery(path: string, searchParams: Record<string, string | string[] | undefined>): string {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(searchParams)) {
+    for (const one of Array.isArray(v) ? v : v === undefined ? [] : [v]) q.append(k, one);
+  }
+  return q.size ? `${path}?${q}` : path;
 }

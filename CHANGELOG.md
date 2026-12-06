@@ -10,6 +10,12 @@ major number comes from.
 
 ## [Unreleased]
 
+### Changed
+
+- Library opens on **Trends**, now its first view, and its three views have the addresses they are named by:
+  `/library/trends`, `/library/plays` and `/library/sessions`. The old `/listening`, `/events` and `/playback`
+  links, bookmarks and home-screen shortcuts still work: they redirect to the same view, filters included.
+
 ## [4.0.0] - 2026-12-06 — Larghetto
 
 ### Added
